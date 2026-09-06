@@ -1,0 +1,7 @@
+@InhollandSSP1_HostAddress = http://localhost:5211
+
+### Get weather stations
+GET {{InhollandSSP1_HostAddress}}/api/weather
+Accept: application/json
+
+###
