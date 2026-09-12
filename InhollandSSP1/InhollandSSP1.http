@@ -4,4 +4,6 @@
 GET {{InhollandSSP1_HostAddress}}/api/weather
 Accept: application/json
 
-###
+### Get image from Unsplash
+GET {{InhollandSSP1_HostAddress}}/api/image
+Accept: image/jpeg

@@ -5,19 +5,14 @@ namespace InhollandSSP1.Controllers;
 
 [ApiController]
 [Route("api/[controller]")]
-public class WeatherController : ControllerBase
+public class WeatherController(
+    IWeatherService weatherService
+    ) : ControllerBase
 {
-    private readonly IWeatherService _weatherService;
-
-    public WeatherController(IWeatherService weatherService)
-    {
-        _weatherService = weatherService;
-    }
-
     [HttpGet]
     public async Task<IActionResult> Get()
     {
-        var stations = await _weatherService.GetStationsAsync();
+        var stations = await weatherService.GetStationsAsync();
 
         return Ok(stations);
     }

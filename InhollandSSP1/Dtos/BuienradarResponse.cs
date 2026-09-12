@@ -1,14 +1,14 @@
 using System.Text.Json.Serialization;
 
-namespace InhollandSSP1.Dtos.Buienradar;
+namespace InhollandSSP1.Dtos;
 
 public class BuienradarResponse
 {
     [JsonPropertyName("actual")]
-    public ActualWeatherDto Actual { get; set; } = new();
+    public ActualWeather ActualWeather { get; set; } = new();
 }
 
-public class ActualWeatherDto
+public class ActualWeather
 {
     [JsonPropertyName("stationmeasurements")]
     public List<StationMeasurement> StationMeasurements { get; set; } = [];

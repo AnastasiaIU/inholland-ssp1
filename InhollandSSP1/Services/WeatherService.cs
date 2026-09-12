@@ -1,45 +1,29 @@
 using System.Text.Json;
-using InhollandSSP1.Dtos.Buienradar;
+using InhollandSSP1.Dtos;
 using InhollandSSP1.Models;
-using InhollandSSP1.Configuration;
-using Microsoft.Extensions.Options;
 
 namespace InhollandSSP1.Services;
 
-public class WeatherService : IWeatherService
+public class WeatherService(HttpClient httpClient) : IWeatherService
 {
-    private readonly HttpClient _httpClient;
-    private readonly BuienradarOptions _options;
-
-    public WeatherService(
-        HttpClient httpClient,
-        IOptions<BuienradarOptions> options)
+    private static readonly JsonSerializerOptions _jsonOptions = new()
     {
-        _httpClient = httpClient;
-        _options = options.Value;
-    }
+        PropertyNameCaseInsensitive = true
+    };
 
     public async Task<IReadOnlyList<WeatherStation>> GetStationsAsync()
     {
-        var response = await _httpClient.GetAsync(_options.BaseUrl);
+        var response = await httpClient.GetAsync("feed/json");
 
         response.EnsureSuccessStatusCode();
 
         await using var stream = await response.Content.ReadAsStreamAsync();
 
-        var weatherData = await JsonSerializer.DeserializeAsync<BuienradarResponse>(
-            stream,
-            new JsonSerializerOptions
-            {
-                PropertyNameCaseInsensitive = true
-            });
+        var weatherData = await JsonSerializer
+            .DeserializeAsync<BuienradarResponse>(stream, _jsonOptions)
+            ?? throw new Exception("Unable to retrieve weather data.");
 
-        if (weatherData is null)
-        {
-            return Array.Empty<WeatherStation>();
-        }
-
-        return weatherData.Actual.StationMeasurements
+        return weatherData.ActualWeather.StationMeasurements
             .Select(station => new WeatherStation
             {
                 StationId = station.StationId,
