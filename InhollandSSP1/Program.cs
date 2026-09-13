@@ -36,6 +36,7 @@ builder.Services.AddHttpClient<IImageService, ImageService>(
 
         client.BaseAddress = new Uri(options.BaseUrl);
     });
+builder.Services.AddScoped<IImageEditorService, ImageEditorService>();
 
 var app = builder.Build();
 

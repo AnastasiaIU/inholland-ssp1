@@ -9,7 +9,7 @@ public class ImageService(
     IOptions<UnsplashOptions> options
     ) : IImageService
 {
-    public async Task<byte[]> GetImagesAsync()
+    public async Task<byte[]> GetImageAsync()
     {
         var _options = options.Value;
 

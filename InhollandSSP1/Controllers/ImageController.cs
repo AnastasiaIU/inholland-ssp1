@@ -10,7 +10,7 @@ public class ImageController(IImageService imageService) : ControllerBase
     [HttpGet]
     public async Task<IActionResult> Get()
     {
-        var image = await imageService.GetImagesAsync();
+        var image = await imageService.GetImageAsync();
 
         return File(image, "image/jpeg");
     }

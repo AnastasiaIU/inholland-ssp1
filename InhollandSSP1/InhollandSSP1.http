@@ -7,3 +7,7 @@ Accept: application/json
 ### Get image from Unsplash
 GET {{InhollandSSP1_HostAddress}}/api/image
 Accept: image/jpeg
+
+### Get edited image
+GET {{InhollandSSP1_HostAddress}}/api/image-edited
+Accept: image/jpeg
