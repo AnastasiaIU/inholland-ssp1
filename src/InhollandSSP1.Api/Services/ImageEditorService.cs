@@ -1,10 +1,10 @@
-﻿using InhollandSSP1.Models;
+﻿using InhollandSSP1.Api.Models;
 using SixLabors.Fonts;
 using SixLabors.ImageSharp;
 using SixLabors.ImageSharp.Drawing.Processing;
 using SixLabors.ImageSharp.Processing;
 
-namespace InhollandSSP1.Services;
+namespace InhollandSSP1.Api.Services;
 
 public class ImageEditorService : IImageEditorService
 {

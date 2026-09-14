@@ -1,7 +1,7 @@
 using Microsoft.AspNetCore.Mvc;
-using InhollandSSP1.Services;
+using InhollandSSP1.Api.Services;
 
-namespace InhollandSSP1.Controllers;
+namespace InhollandSSP1.Api.Controllers;
 
 [ApiController]
 [Route("api/[controller]")]

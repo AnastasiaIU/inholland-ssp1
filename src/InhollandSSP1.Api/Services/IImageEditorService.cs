@@ -1,6 +1,6 @@
-﻿using InhollandSSP1.Models;
+﻿using InhollandSSP1.Api.Models;
 
-namespace InhollandSSP1.Services;
+namespace InhollandSSP1.Api.Services;
 
 public interface IImageEditorService
 {

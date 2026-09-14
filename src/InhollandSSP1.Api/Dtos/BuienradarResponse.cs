@@ -1,6 +1,6 @@
 using System.Text.Json.Serialization;
 
-namespace InhollandSSP1.Dtos;
+namespace InhollandSSP1.Api.Dtos;
 
 public class BuienradarResponse
 {

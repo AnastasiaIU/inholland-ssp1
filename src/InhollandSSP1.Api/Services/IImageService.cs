@@ -1,4 +1,4 @@
-namespace InhollandSSP1.Services;
+namespace InhollandSSP1.Api.Services;
 
 public interface IImageService
 {

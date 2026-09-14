@@ -1,4 +1,4 @@
-﻿namespace InhollandSSP1.Models;
+﻿namespace InhollandSSP1.Api.Models;
 
 public class WeatherStation
 {

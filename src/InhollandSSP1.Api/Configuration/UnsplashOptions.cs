@@ -1,4 +1,4 @@
-namespace InhollandSSP1.Configuration;
+namespace InhollandSSP1.Api.Configuration;
 
 public class UnsplashOptions
 {

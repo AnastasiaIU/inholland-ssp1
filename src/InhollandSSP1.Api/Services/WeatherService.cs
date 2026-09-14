@@ -1,8 +1,8 @@
 using System.Text.Json;
-using InhollandSSP1.Dtos;
-using InhollandSSP1.Models;
+using InhollandSSP1.Api.Dtos;
+using InhollandSSP1.Api.Models;
 
-namespace InhollandSSP1.Services;
+namespace InhollandSSP1.Api.Services;
 
 public class WeatherService(HttpClient httpClient) : IWeatherService
 {

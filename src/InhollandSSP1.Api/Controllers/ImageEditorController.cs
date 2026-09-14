@@ -1,8 +1,8 @@
-using InhollandSSP1.Models;
-using InhollandSSP1.Services;
+using InhollandSSP1.Api.Models;
+using InhollandSSP1.Api.Services;
 using Microsoft.AspNetCore.Mvc;
 
-namespace InhollandSSP1.Controllers;
+namespace InhollandSSP1.Api.Controllers;
 
 [ApiController]
 [Route("api/image-edited")]

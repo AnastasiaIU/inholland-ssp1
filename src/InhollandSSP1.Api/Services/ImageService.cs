@@ -1,8 +1,8 @@
-using InhollandSSP1.Configuration;
-using InhollandSSP1.Dtos;
+using InhollandSSP1.Api.Configuration;
+using InhollandSSP1.Api.Dtos;
 using Microsoft.Extensions.Options;
 
-namespace InhollandSSP1.Services;
+namespace InhollandSSP1.Api.Services;
 
 public class ImageService(
     HttpClient httpClient,

@@ -1,5 +1,5 @@
-using InhollandSSP1.Configuration;
-using InhollandSSP1.Services;
+using InhollandSSP1.Api.Configuration;
+using InhollandSSP1.Api.Services;
 using Microsoft.Extensions.Options;
 
 var builder = WebApplication.CreateBuilder(args);
