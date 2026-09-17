@@ -27,23 +27,20 @@ public class ImageEditorService : IImageEditorService
     {
         using var image = Image.Load(imageStream);
 
-        image.Mutate(context =>
+        image.Mutate(img =>
         {
-            context.Paint(canvas =>
+            foreach (var (text, (x, y), fontSize, colorHex) in texts)
             {
-                foreach (var (text, (x, y), fontSize, colorHex) in texts)
+                var font = ResolveFont(fontSize);
+                var color = Color.ParseHex(colorHex);
+                var options = new RichTextOptions(font)
                 {
-                    var font = ResolveFont(fontSize);
-                    var color = Color.ParseHex(colorHex);
-                    var options = new RichTextOptions(font)
-                    {
-                        Origin = new PointF(x, y),
-                        WrappingLength = image.Width - 10
-                    };
+                    Origin = new PointF(x, y),
+                    WrappingLength = image.Width - 10
+                };
 
-                    canvas.DrawText(options, text, Brushes.Solid(color), null);
-                }
-            });
+                img.DrawText(options, text, color);
+            }
         });
 
         var memoryStream = new MemoryStream();
