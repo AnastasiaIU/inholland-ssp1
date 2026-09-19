@@ -65,3 +65,6 @@ nunit-*.xml
 *.userosscache
 *.sln.docstates
 TestResults/
+
+# Infra
+infra/main.json
