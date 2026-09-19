@@ -1,5 +1,9 @@
+using Azure.Identity;
+using Azure.Storage.Blobs;
+using Azure.Storage.Queues;
 using InhollandSSP1.Api.Configuration;
 using InhollandSSP1.Api.Services;
+using InhollandSSP1.Api.Services.Storage;
 using Microsoft.Extensions.Options;
 
 var builder = WebApplication.CreateBuilder(args);
@@ -37,6 +41,67 @@ builder.Services.AddHttpClient<IImageService, ImageService>(
         client.BaseAddress = new Uri(options.BaseUrl);
     });
 builder.Services.AddScoped<IImageEditorService, ImageEditorService>();
+
+// Register Azure Storage options and validate required fields
+builder.Services
+    .AddOptions<AzureStorageOptions>()
+    .Bind(builder.Configuration.GetSection(AzureStorageOptions.SectionName))
+    .Validate(
+        options => !string.IsNullOrWhiteSpace(options.AccountName),
+        "Azure Storage account name is required.")
+    .Validate(
+        options => !string.IsNullOrWhiteSpace(options.ImageContainerName),
+        "Azure Storage image container name is required.")
+    .Validate(
+        options => !string.IsNullOrWhiteSpace(options.StartQueueName),
+        "Azure Storage start queue name is required.")
+    .Validate(
+        options => !string.IsNullOrWhiteSpace(options.ImageQueueName),
+        "Azure Storage image queue name is required.")
+    .ValidateOnStart();
+
+// Register Azure Credential
+builder.Services.AddSingleton(_ => new DefaultAzureCredential());
+
+// Register Azure Storage clients (BlobServiceClient and QueueServiceClient)
+builder.Services.AddSingleton(serviceProvider =>
+{
+    var options = serviceProvider
+        .GetRequiredService<IOptions<AzureStorageOptions>>()
+        .Value;
+
+    var credential = serviceProvider
+        .GetRequiredService<DefaultAzureCredential>();
+
+    var serviceUri = new Uri(
+        $"https://{options.AccountName}.blob.core.windows.net");
+
+    return new BlobServiceClient(serviceUri, credential);
+});
+
+builder.Services.AddSingleton(serviceProvider =>
+{
+    var options = serviceProvider
+        .GetRequiredService<IOptions<AzureStorageOptions>>()
+        .Value;
+
+    var credential = serviceProvider
+        .GetRequiredService<DefaultAzureCredential>();
+
+    var serviceUri = new Uri(
+        $"https://{options.AccountName}.queue.core.windows.net");
+
+    return new QueueServiceClient(
+        serviceUri,
+        credential,
+        new QueueClientOptions
+        {
+            MessageEncoding = QueueMessageEncoding.Base64
+        });
+});
+
+// Register BlobStorageService and QueueStorageService
+builder.Services.AddSingleton<IBlobStorageService, BlobStorageService>();
 
 var app = builder.Build();
 

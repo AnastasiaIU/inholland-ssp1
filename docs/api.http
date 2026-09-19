@@ -11,3 +11,7 @@ Accept: image/jpeg
 ### Get edited image
 GET {{InhollandSSP1_HostAddress}}/api/image-edited
 Accept: image/jpeg
+
+### Generate and upload a test image
+POST {{InhollandSSP1_HostAddress}}/api/blob
+Accept: application/json
