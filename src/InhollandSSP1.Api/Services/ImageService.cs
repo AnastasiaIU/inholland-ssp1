@@ -11,15 +11,13 @@ public class ImageService(
 {
     public async Task<byte[]> GetImageAsync()
     {
-        var _options = options.Value;
-
         var request = new HttpRequestMessage(
             HttpMethod.Get,
-            $"photos/{_options.PhotoId}");
+            $"photos/{options.Value.PhotoId}");
 
         request.Headers.Add(
             "Authorization",
-            $"Client-ID {_options.AccessKey}");
+            $"Client-ID {options.Value.AccessKey}");
 
         var response = await httpClient.SendAsync(request);
 
