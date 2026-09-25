@@ -102,6 +102,7 @@ builder.Services.AddSingleton(serviceProvider =>
 
 // Register BlobStorageService and QueueStorageService
 builder.Services.AddSingleton<IBlobStorageService, BlobStorageService>();
+builder.Services.AddSingleton<IQueueService, QueueService>();
 
 var app = builder.Build();
 

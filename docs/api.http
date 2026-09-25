@@ -15,3 +15,11 @@ Accept: image/jpeg
 ### Generate and upload a test image
 POST {{InhollandSSP1_HostAddress}}/api/blob
 Accept: application/json
+
+### Send test start message
+POST {{InhollandSSP1_HostAddress}}/api/queue
+Accept: application/json
+
+### Receive and delete test start message
+POST {{InhollandSSP1_HostAddress}}/api/queue/receive
+Accept: application/json
