@@ -1,12 +1,12 @@
-﻿using InhollandSSP1.Api.Services;
+﻿using InhollandSSP1.Application.Interfaces;
 using Microsoft.AspNetCore.Mvc;
 
 namespace InhollandSSP1.Api.Controllers;
 
 [ApiController]
-[Route("api/[controller]")]
+[Route("api/image-jobs")]
 public class ImageJobsController(
-    ImageGenerationService imageGenerationService) : Controller
+    IImageGenerationService imageGenerationService) : ControllerBase
 {
     [HttpPost]
     public async Task<IActionResult> Start(

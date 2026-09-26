@@ -1,18 +1,12 @@
 using Azure.Identity;
-using Azure.Storage.Blobs;
 using Azure.Storage.Queues;
-using InhollandSSP1.Api.Configuration;
 using InhollandSSP1.Api.Services;
-using InhollandSSP1.Api.Services.Storage;
+using InhollandSSP1.Application.Interfaces;
+using InhollandSSP1.Infrastructure.Configuration;
+using InhollandSSP1.Infrastructure.Storage;
 using Microsoft.Extensions.Options;
 
 var builder = WebApplication.CreateBuilder(args);
-
-// Load strongly-typed configuration from appsettings.json
-builder.Services.Configure<BuienradarOptions>(
-    builder.Configuration.GetSection("Buienradar"));
-builder.Services.Configure<UnsplashOptions>(
-    builder.Configuration.GetSection("Unsplash"));
 
 // Register API controllers
 builder.Services.AddControllers();
@@ -20,50 +14,23 @@ builder.Services.AddControllers();
 // Register OpenAPI endpoint for development and testing
 builder.Services.AddOpenApi();
 
-// Register WeatherService and ImageService and automatically provide
-// HttpClient with the base URL from configuration
-builder.Services.AddHttpClient<IWeatherService, WeatherService>(
-    (serviceProvider, client) =>
-    {
-        var options = serviceProvider
-        .GetRequiredService<IOptions<BuienradarOptions>>()
-        .Value;
-
-        client.BaseAddress = new Uri(options.BaseUrl);
-    });
-builder.Services.AddHttpClient<IImageService, ImageService>(
-    (serviceProvider, client) =>
-    {
-        var options = serviceProvider
-        .GetRequiredService<IOptions<UnsplashOptions>>()
-        .Value;
-
-        client.BaseAddress = new Uri(options.BaseUrl);
-    });
-builder.Services.AddScoped<IImageEditorService, ImageEditorService>();
-
-// Register Azure Storage options and validate required fields
+// Azure Storage configuration
 builder.Services
     .AddOptions<AzureStorageOptions>()
-    .Bind(builder.Configuration.GetSection(AzureStorageOptions.SectionName))
+    .Bind(builder.Configuration.GetSection(
+        AzureStorageOptions.SectionName))
     .Validate(
         options => !string.IsNullOrWhiteSpace(options.AccountName),
         "Azure Storage account name is required.")
     .Validate(
-        options => !string.IsNullOrWhiteSpace(options.ImageContainerName),
-        "Azure Storage image container name is required.")
-    .Validate(
         options => !string.IsNullOrWhiteSpace(options.StartQueueName),
-        "Azure Storage start queue name is required.")
-    .Validate(
-        options => !string.IsNullOrWhiteSpace(options.ImageQueueName),
-        "Azure Storage image queue name is required.")
+        "Start queue name is required.")
     .ValidateOnStart();
 
-// Register Azure Credential
+// Azure authentication
 builder.Services.AddSingleton(_ => new DefaultAzureCredential());
 
-// Register Azure Storage clients (BlobServiceClient and QueueServiceClient)
+// Azure Queue Storage client
 builder.Services.AddSingleton(serviceProvider =>
 {
     var options = serviceProvider
@@ -73,44 +40,29 @@ builder.Services.AddSingleton(serviceProvider =>
     var credential = serviceProvider
         .GetRequiredService<DefaultAzureCredential>();
 
-    var serviceUri = new Uri(
-        $"https://{options.AccountName}.blob.core.windows.net");
-
-    return new BlobServiceClient(serviceUri, credential);
-});
-
-builder.Services.AddSingleton(serviceProvider =>
-{
-    var options = serviceProvider
-        .GetRequiredService<IOptions<AzureStorageOptions>>()
-        .Value;
-
-    var credential = serviceProvider
-        .GetRequiredService<DefaultAzureCredential>();
-
-    var serviceUri = new Uri(
+    var queueServiceUri = new Uri(
         $"https://{options.AccountName}.queue.core.windows.net");
 
     return new QueueServiceClient(
-        serviceUri,
+        queueServiceUri,
         credential,
         new QueueClientOptions
-        {
-            MessageEncoding = QueueMessageEncoding.Base64
-        });
+    {
+        MessageEncoding = QueueMessageEncoding.Base64
+    });
 });
 
-// Register BlobStorageService and QueueStorageService
-builder.Services.AddSingleton<IBlobStorageService, BlobStorageService>();
+// Application and infrastructure services
 builder.Services.AddSingleton<IQueueService, QueueService>();
+
+builder.Services.AddScoped<
+    IImageGenerationService,
+    ImageGenerationService>();
 
 var app = builder.Build();
 
-// Enable OpenAPI only during local development
-if (app.Environment.IsDevelopment())
-{
-    app.MapOpenApi();
-}
+// Enable OpenAPI only during development
+if (app.Environment.IsDevelopment()) app.MapOpenApi();
 
 // Redirect HTTP requests to HTTPS
 app.UseHttpsRedirection();
@@ -119,7 +71,7 @@ app.UseHttpsRedirection();
 // (currently unused, but can be extended later)
 app.UseAuthorization();
 
-// Map controller endpoints (e.g. /api/weather)
+// Map controller endpoints (e.g. /api/image-jobs)
 app.MapControllers();
 
 app.Run();

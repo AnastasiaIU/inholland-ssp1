@@ -1,5 +1,8 @@
 <Solution>
   <Folder Name="/src/">
+    <Project Path="src/InhollandSSP1.Application/InhollandSSP1.Application.csproj" />
+    <Project Path="src/InhollandSSP1.Infrastructure/InhollandSSP1.Infrastructure.csproj" />
+    <Project Path="src/InhollandSSP1.StartJobWorker/InhollandSSP1.StartJobWorker.csproj" />
     <Project Path="src\InhollandSSP1.Api\InhollandSSP1.Api.csproj" />
   </Folder>
   <Folder Name="/tests/">

@@ -1,25 +1,5 @@
 @InhollandSSP1_HostAddress = http://localhost:5211
 
-### Get weather stations
-GET {{InhollandSSP1_HostAddress}}/api/weather
-Accept: application/json
-
-### Get image from Unsplash
-GET {{InhollandSSP1_HostAddress}}/api/image
-Accept: image/jpeg
-
-### Get edited image
-GET {{InhollandSSP1_HostAddress}}/api/image-edited
-Accept: image/jpeg
-
-### Generate and upload a test image
-POST {{InhollandSSP1_HostAddress}}/api/blob
-Accept: application/json
-
-### Send test start message
-POST {{InhollandSSP1_HostAddress}}/api/queue
-Accept: application/json
-
-### Receive and delete test start message
-POST {{InhollandSSP1_HostAddress}}/api/queue/receive
+### Start image-generation process
+POST {{InhollandSSP1_HostAddress}}/api/image-jobs
 Accept: application/json

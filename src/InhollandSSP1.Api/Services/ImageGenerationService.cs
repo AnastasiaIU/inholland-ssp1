@@ -1,6 +1,6 @@
-﻿using InhollandSSP1.Api.Configuration;
-using InhollandSSP1.Api.Messages;
-using InhollandSSP1.Api.Services.Storage;
+﻿using InhollandSSP1.Application.Interfaces;
+using InhollandSSP1.Application.Messages;
+using InhollandSSP1.Infrastructure.Configuration;
 using Microsoft.Extensions.Options;
 
 namespace InhollandSSP1.Api.Services;
