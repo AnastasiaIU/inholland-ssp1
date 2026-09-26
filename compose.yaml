@@ -1,0 +1,46 @@
+name: inholland-ssp1
+
+services:
+  api:
+    image: inholland-ssp1-api:local
+    build:
+      context: .
+      dockerfile: src/InhollandSSP1.Api/Dockerfile
+    ports:
+      - "8080:8080"
+    environment:
+      ASPNETCORE_ENVIRONMENT: Development
+      ASPNETCORE_URLS: http://+:8080
+
+      AzureStorage__AccountName: ${AZURE_STORAGE_ACCOUNT_NAME}
+      AzureStorage__StartQueueName: start-jobs
+
+  start-job-worker:
+    image: inholland-ssp1-start-job-worker:local
+    build:
+      context: .
+      dockerfile: src/InhollandSSP1.StartJobWorker/Dockerfile
+    environment:
+      DOTNET_ENVIRONMENT: Development
+
+      Buienradar__BaseUrl: https://data.buienradar.nl/2.0/
+
+      AzureStorage__AccountName: ${AZURE_STORAGE_ACCOUNT_NAME}
+      AzureStorage__StartQueueName: start-jobs
+      AzureStorage__ImageQueueName: image-jobs
+
+  image-worker:
+    image: inholland-ssp1-image-worker:local
+    build:
+      context: .
+      dockerfile: src/InhollandSSP1.ImageWorker/Dockerfile
+    environment:
+      DOTNET_ENVIRONMENT: Development
+
+      Unsplash__BaseUrl: https://api.unsplash.com/
+      Unsplash__PhotoId: ${UNSPLASH_PHOTO_ID}
+      Unsplash__AccessKey: ${UNSPLASH_ACCESS_KEY}
+
+      AzureStorage__AccountName: ${AZURE_STORAGE_ACCOUNT_NAME}
+      AzureStorage__ImageQueueName: image-jobs
+      AzureStorage__ImageContainerName: weather-images
