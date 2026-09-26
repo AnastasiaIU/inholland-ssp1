@@ -29,5 +29,5 @@ public class StationMeasurement
     public DateTimeOffset Timestamp { get; set; }
 
     [JsonPropertyName("temperature")]
-    public double Temperature { get; set; }
+    public double? Temperature { get; set; }
 }

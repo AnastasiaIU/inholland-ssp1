@@ -4,7 +4,6 @@
     <TargetFramework>net10.0</TargetFramework>
     <Nullable>enable</Nullable>
     <ImplicitUsings>enable</ImplicitUsings>
-    <UserSecretsId>dotnet-InhollandSSP1.StartJobWorker-dc82ef93-855e-4ba6-9b32-085210e048b1</UserSecretsId>
   </PropertyGroup>
 
   <ItemGroup>

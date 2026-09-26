@@ -10,14 +10,18 @@ namespace InhollandSSP1.Infrastructure.ImageEditing;
 
 public class ImageEditorService : IImageEditorService
 {
-    public byte[] AddWeatherDataAsync(byte[] image, WeatherStation station)
+    public byte[] AddWeatherData(byte[] image, WeatherStation station)
     {
         using var inputStream = new MemoryStream(image);
+
+        var temperatureText = station.Temperature.HasValue
+            ? $"{station.Temperature.Value:F1} °C"
+            : "Not reported";
 
         using var outputStream = AddTextToImage(
             inputStream,
             ($"Region: {station.Region}", (20, 20), 24, "#FFFFFF"),
-            ($"Temperature: {station.Temperature}°C", (20, 60), 24, "#FFFFFF"),
+            ($"Temperature: {temperatureText}", (20, 60), 24, "#FFFFFF"),
             ($"Date and time: {station.Timestamp:dd-MM-yyyy HH:mm}", (20, 100), 24, "#FFFFFF"));
 
         return outputStream.ToArray();

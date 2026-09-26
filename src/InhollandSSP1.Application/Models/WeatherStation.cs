@@ -10,5 +10,5 @@ public class WeatherStation
 
     public DateTimeOffset Timestamp { get; set; }
 
-    public double Temperature { get; set; }
+    public double? Temperature { get; set; }
 }

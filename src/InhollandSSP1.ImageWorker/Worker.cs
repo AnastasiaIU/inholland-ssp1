@@ -1,0 +1,101 @@
+using InhollandSSP1.Application.Interfaces;
+using InhollandSSP1.Application.Messages;
+using InhollandSSP1.Application.Models;
+using InhollandSSP1.Infrastructure.Configuration;
+using Microsoft.Extensions.Options;
+
+namespace InhollandSSP1.ImageWorker;
+
+public class Worker(
+    IQueueService queueService,
+    IImageService imageService,
+    IImageEditorService imageEditorService,
+    IBlobStorageService blobStorageService,
+    IOptions<AzureStorageOptions> storageOptions,
+    ILogger<Worker> logger) : BackgroundService
+{
+    protected override async Task ExecuteAsync(CancellationToken stoppingToken)
+    {
+        while (!stoppingToken.IsCancellationRequested)
+        {
+            var receivedMessage =
+                await queueService.ReceiveAsync<ImageProcessingMessage>(
+                    storageOptions.Value.ImageQueueName,
+                    TimeSpan.FromMinutes(5),
+                    stoppingToken);
+
+            if (receivedMessage is null)
+            {
+                await Task.Delay(
+                    TimeSpan.FromSeconds(5),
+                    stoppingToken);
+
+                continue;
+            }
+
+            try
+            {
+                await ProcessAsync(
+                    receivedMessage.Content,
+                    stoppingToken);
+
+                await queueService.DeleteAsync(
+                    storageOptions.Value.ImageQueueName,
+                    receivedMessage,
+                    stoppingToken);
+            }
+            catch (OperationCanceledException) when (
+                stoppingToken.IsCancellationRequested)
+            {
+                break;
+            }
+            catch (Exception exception)
+            {
+                logger.LogError(
+                    exception,
+                    "Failed to create image for station {StationId} and job {JobId}.",
+                    receivedMessage.Content.StationId,
+                    receivedMessage.Content.JobId);
+            }
+        }
+    }
+
+    private async Task ProcessAsync(
+        ImageProcessingMessage message,
+        CancellationToken cancellationToken)
+    {
+        var sourceImage = await imageService.GetImageAsync(
+            cancellationToken);
+
+        var station = new WeatherStation
+        {
+            StationId = message.StationId,
+            StationName = message.StationName,
+            Region = message.Region,
+            Temperature = message.Temperature,
+            Timestamp = message.Timestamp
+        };
+
+        var generatedImage = imageEditorService.AddWeatherData(
+            sourceImage,
+            station);
+
+        await using var imageStream = new MemoryStream(generatedImage);
+
+        var blobName = $"{message.JobId}/{message.StationId}.png";
+
+        var blobUri = await blobStorageService.UploadImageAsync(
+            imageStream,
+            blobName,
+            cancellationToken);
+
+        // CA1873 suppressed: this is a low-frequency log statement in a student project.
+        // Readability is prioritized over the minor performance optimization.
+#pragma warning disable CA1873
+        logger.LogInformation(
+            "Uploaded image for station {StationId} to {BlobUri}.",
+            message.StationId,
+            blobUri);
+#pragma warning restore CA1873
+    }
+}

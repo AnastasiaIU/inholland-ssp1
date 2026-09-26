@@ -26,9 +26,9 @@ public class WeatherService(HttpClient httpClient) : IWeatherService
 
         var weatherData = await JsonSerializer
             .DeserializeAsync<BuienradarResponse>(
-            stream,
-            _jsonOptions,
-            cancellationToken)
+                stream,
+                _jsonOptions,
+                cancellationToken)
             ?? throw new InvalidOperationException(
                 "Unable to retrieve weather data.");
 

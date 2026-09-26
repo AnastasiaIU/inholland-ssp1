@@ -5,5 +5,5 @@ public record ImageProcessingMessage(
     int StationId,
     string StationName,
     string Region,
-    double Temperature,
+    double? Temperature,
     DateTimeOffset Timestamp);
