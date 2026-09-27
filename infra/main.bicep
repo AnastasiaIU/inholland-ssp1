@@ -25,6 +25,13 @@ param imageQueueName string = 'image-jobs'
 @description('Container image tag to deploy.')
 param imageTag string = 'latest'
 
+@secure()
+@description('Unsplash API access key.')
+param unsplashAccessKey string
+
+@description('Unsplash photo ID used as the source image.')
+param unsplashPhotoId string = 'E9aetBe2w40'
+
 var commonTags = {
   application: 'InhollandSSP1'
   environment: environmentName
@@ -54,6 +61,10 @@ var apiImage = '${containerRegistry.outputs.loginServer}/inh-ssp1-api:${imageTag
 var startJobWorkerName = 'job-${resourcePrefix}-start-${environmentName}'
 
 var startJobWorkerImage = '${containerRegistry.outputs.loginServer}/inh-ssp1-start-job-worker:${imageTag}'
+
+var imageWorkerName = 'job-${resourcePrefix}-image-${environmentName}'
+
+var imageWorkerImage = '${containerRegistry.outputs.loginServer}/inh-ssp1-image-worker:${imageTag}'
 
 module storage './modules/storage.bicep' = {
   name: 'storage-${environmentName}'
@@ -133,6 +144,35 @@ module startJobWorker './modules/startJobWorker.bicep' = {
   }
 }
 
+module imageWorker './modules/imageWorker.bicep' = {
+  name: 'image-worker-${environmentName}'
+
+  params: {
+    location: location
+    jobName: imageWorkerName
+
+    environmentId: containerAppsEnvironment.outputs.environmentId
+
+    registryName: containerRegistry.outputs.name
+
+    registryLoginServer: containerRegistry.outputs.loginServer
+
+    imageName: imageWorkerImage
+
+    storageAccountName: storage.outputs.storageAccountName
+
+    imageQueueName: imageQueueName
+
+    imageContainerName: imageContainerName
+
+    unsplashPhotoId: unsplashPhotoId
+
+    unsplashAccessKey: unsplashAccessKey
+
+    tags: commonTags
+  }
+}
+
 output storageAccountName string = storage.outputs.storageAccountName
 output blobServiceUrl string = storage.outputs.blobServiceUrl
 output queueServiceUrl string = storage.outputs.queueServiceUrl
@@ -145,3 +185,4 @@ output containerAppsEnvironmentName string = containerAppsEnvironment.outputs.en
 output logAnalyticsWorkspaceId string = containerAppsEnvironment.outputs.logAnalyticsWorkspaceId
 output apiUrl string = apiContainerApp.outputs.appUrl
 output startJobWorkerName string = startJobWorker.outputs.jobName
+output imageWorkerName string = imageWorker.outputs.jobName

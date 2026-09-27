@@ -12,7 +12,8 @@ public class Worker(
     IImageEditorService imageEditorService,
     IBlobStorageService blobStorageService,
     IOptions<AzureStorageOptions> storageOptions,
-    ILogger<Worker> logger) : BackgroundService
+    ILogger<Worker> logger,
+    IHostApplicationLifetime applicationLifetime) : BackgroundService
 {
     protected override async Task ExecuteAsync(
     CancellationToken stoppingToken)
@@ -27,7 +28,7 @@ public class Worker(
         {
             logger.LogInformation(
                 "No image-processing message was available.");
-
+            applicationLifetime.StopApplication();
             return;
         }
 
@@ -50,6 +51,8 @@ public class Worker(
                 receivedMessage.Content.StationId,
                 receivedMessage.Content.JobId);
 #pragma warning restore CA1873
+
+            applicationLifetime.StopApplication();
         }
         catch (OperationCanceledException)
             when (stoppingToken.IsCancellationRequested)

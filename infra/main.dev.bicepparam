@@ -7,3 +7,5 @@ param resourcePrefix = 'inhssp1'
 param imageContainerName = 'weather-images'
 param startQueueName = 'start-jobs'
 param imageQueueName = 'image-jobs'
+
+param unsplashAccessKey = readEnvironmentVariable('UNSPLASH_ACCESS_KEY', '')
