@@ -98,8 +98,8 @@ resource api 'Microsoft.App/containerApps@2026-01-01' = {
           ]
 
           resources: {
-            cpu: json('0.1')
-            memory: '0.1Gi'
+            cpu: json('0.25')
+            memory: '0.5Gi'
           }
         }
       ]
