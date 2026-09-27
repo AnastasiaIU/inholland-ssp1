@@ -16,7 +16,7 @@ env:
   API_IMAGE: inh-ssp1-api
   START_WORKER_IMAGE: inh-ssp1-start-job-worker
   IMAGE_WORKER_IMAGE: inh-ssp1-image-worker
-  REGISTRY: ${{ secrets.ACR_LOGIN_SERVER }}
+  REGISTRY: ${{ vars.ACR_LOGIN_SERVER }}
 
 jobs:
   build-and-push:
@@ -30,57 +30,42 @@ jobs:
         with:
           ref: ${{ github.event.workflow_run.head_sha }}
 
-      - name: Validate registry configuration
-        shell: bash
-        run: |
-          if [ -z "$REGISTRY" ]; then
-            echo "::error::ACR_LOGIN_SERVER is missing or unavailable."
-            exit 1
-          fi
-
-          if [[ "$REGISTRY" != *.azurecr.io ]]; then
-            echo "::error::ACR_LOGIN_SERVER must look like registry-name.azurecr.io."
-            exit 1
-          fi
-
-          echo "Using registry: $REGISTRY"
-
       - name: Log in to Azure Container Registry
         uses: docker/login-action@v4
         with:
-          registry: ${{ secrets.ACR_LOGIN_SERVER }}
+          registry: ${{ REGISTRY }}
           username: ${{ secrets.ACR_USERNAME }}
           password: ${{ secrets.ACR_PASSWORD }}
 
       # Build all images before pushing anything.
       - name: Build API image
-        run: docker build --file src/InhollandSSP1.Api/Dockerfile --tag "${{ env.API_IMAGE }}:${{ github.event.workflow_run.head_sha }}" .
+        run: docker build --file src/InhollandSSP1.Api/Dockerfile --tag "${REGISTRY}/${{ env.API_IMAGE }}:${{ github.event.workflow_run.head_sha }}" .
 
       - name: Build start job worker image
-        run: docker build --file src/InhollandSSP1.StartJobWorker/Dockerfile --tag "${{ env.START_WORKER_IMAGE }}:${{ github.event.workflow_run.head_sha }}" .
+        run: docker build --file src/InhollandSSP1.StartJobWorker/Dockerfile --tag "${REGISTRY}/${{ env.START_WORKER_IMAGE }}:${{ github.event.workflow_run.head_sha }}" .
 
       - name: Build image worker image
-        run: docker build --file src/InhollandSSP1.ImageWorker/Dockerfile --tag "${{ env.IMAGE_WORKER_IMAGE }}:${{ github.event.workflow_run.head_sha }}" .
+        run: docker build --file src/InhollandSSP1.ImageWorker/Dockerfile --tag "${REGISTRY}/${{ env.IMAGE_WORKER_IMAGE }}:${{ github.event.workflow_run.head_sha }}" .
 
       # Push immutable commit-specific tags.
       - name: Push API image
-        run: docker push "${{ env.API_IMAGE }}:${{ github.event.workflow_run.head_sha }}"
+        run: docker push "${REGISTRY}/${{ env.API_IMAGE }}:${{ github.event.workflow_run.head_sha }}"
 
       - name: Push start job worker image
-        run: docker push "${{ env.START_WORKER_IMAGE }}:${{ github.event.workflow_run.head_sha }}"
+        run: docker push "${REGISTRY}/${{ env.START_WORKER_IMAGE }}:${{ github.event.workflow_run.head_sha }}"
 
       - name: Push image worker image
-        run: docker push "${{ env.IMAGE_WORKER_IMAGE }}:${{ github.event.workflow_run.head_sha }}"
+        run: docker push "${REGISTRY}/${{ env.IMAGE_WORKER_IMAGE }}:${{ github.event.workflow_run.head_sha }}"
 
       # These steps run only if every previous build and push succeeded.
       - name: Tag all images as latest
         run: |
-          docker tag "${{ env.API_IMAGE }}:${{ github.event.workflow_run.head_sha }}" "${{ env.API_IMAGE }}:latest"
-          docker tag "${{ env.START_WORKER_IMAGE }}:${{ github.event.workflow_run.head_sha }}" "${{ env.START_WORKER_IMAGE }}:latest"
-          docker tag "${{ env.IMAGE_WORKER_IMAGE }}:${{ github.event.workflow_run.head_sha }}" "${{ env.IMAGE_WORKER_IMAGE }}:latest"
+          docker tag "${REGISTRY}/${{ env.API_IMAGE }}:${{ github.event.workflow_run.head_sha }}" "${REGISTRY}/${{ env.API_IMAGE }}:latest"
+          docker tag "${REGISTRY}/${{ env.START_WORKER_IMAGE }}:${{ github.event.workflow_run.head_sha }}" "${REGISTRY}/${{ env.START_WORKER_IMAGE }}:latest"
+          docker tag "${REGISTRY}/${{ env.IMAGE_WORKER_IMAGE }}:${{ github.event.workflow_run.head_sha }}" "${REGISTRY}/${{ env.IMAGE_WORKER_IMAGE }}:latest"
 
       - name: Push latest tags
         run: |
-          docker push "${{ env.API_IMAGE }}:latest"
-          docker push "${{ env.START_WORKER_IMAGE }}:latest"
-          docker push "${{ env.IMAGE_WORKER_IMAGE }}:latest"
+          docker push "${REGISTRY}/${{ env.API_IMAGE }}:latest"
+          docker push "${REGISTRY}/${{ env.START_WORKER_IMAGE }}:latest"
+          docker push "${REGISTRY}/${{ env.IMAGE_WORKER_IMAGE }}:latest"
