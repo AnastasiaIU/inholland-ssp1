@@ -9,7 +9,8 @@ public class Worker(
     IQueueService queueService,
     IWeatherService weatherService,
     IOptions<AzureStorageOptions> storageOptions,
-    ILogger<Worker> logger) : BackgroundService
+    ILogger<Worker> logger,
+    IHostApplicationLifetime applicationLifetime) : BackgroundService
 {
     protected override async Task ExecuteAsync(
         CancellationToken stoppingToken)
@@ -23,6 +24,7 @@ public class Worker(
         if (receivedMessage is null)
         {
             logger.LogInformation("No start-job message was available.");
+            applicationLifetime.StopApplication();
             return;
         }
 
@@ -43,6 +45,8 @@ public class Worker(
                 "Completed job {JobId}.",
                 receivedMessage.Content.JobId);
 #pragma warning restore CA1873
+
+            applicationLifetime.StopApplication();
         }
         catch (OperationCanceledException)
         when (stoppingToken.IsCancellationRequested)

@@ -51,6 +51,10 @@ var apiContainerAppName = 'ca-${resourcePrefix}-api-${environmentName}'
 
 var apiImage = '${containerRegistry.outputs.loginServer}/inh-ssp1-api:${imageTag}'
 
+var startJobWorkerName = 'job-${resourcePrefix}-start-${environmentName}'
+
+var startJobWorkerImage = '${containerRegistry.outputs.loginServer}/inh-ssp1-start-job-worker:${imageTag}'
+
 module storage './modules/storage.bicep' = {
   name: 'storage-${environmentName}'
 
@@ -104,6 +108,31 @@ module apiContainerApp './modules/apiContainerApp.bicep' = {
   }
 }
 
+module startJobWorker './modules/startJobWorker.bicep' = {
+  name: 'start-job-worker-${environmentName}'
+
+  params: {
+    location: location
+    jobName: startJobWorkerName
+
+    environmentId: containerAppsEnvironment.outputs.environmentId
+
+    registryName: containerRegistry.outputs.name
+
+    registryLoginServer: containerRegistry.outputs.loginServer
+
+    imageName: startJobWorkerImage
+
+    storageAccountName: storage.outputs.storageAccountName
+
+    startQueueName: startQueueName
+
+    imageQueueName: imageQueueName
+
+    tags: commonTags
+  }
+}
+
 output storageAccountName string = storage.outputs.storageAccountName
 output blobServiceUrl string = storage.outputs.blobServiceUrl
 output queueServiceUrl string = storage.outputs.queueServiceUrl
@@ -115,3 +144,4 @@ output containerAppsEnvironmentId string = containerAppsEnvironment.outputs.envi
 output containerAppsEnvironmentName string = containerAppsEnvironment.outputs.environmentName
 output logAnalyticsWorkspaceId string = containerAppsEnvironment.outputs.logAnalyticsWorkspaceId
 output apiUrl string = apiContainerApp.outputs.appUrl
+output startJobWorkerName string = startJobWorker.outputs.jobName
