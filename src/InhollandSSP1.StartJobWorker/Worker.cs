@@ -14,49 +14,49 @@ public class Worker(
     protected override async Task ExecuteAsync(
         CancellationToken stoppingToken)
     {
-        while (!stoppingToken.IsCancellationRequested)
+        var receivedMessage =
+            await queueService.ReceiveAsync<StartImageGenerationMessage>(
+                storageOptions.Value.StartQueueName,
+                TimeSpan.FromMinutes(5),
+                stoppingToken);
+
+        if (receivedMessage is null)
         {
-            var startMessage =
-                await queueService.ReceiveAsync<StartImageGenerationMessage>(
-                    storageOptions.Value.StartQueueName,
-                    TimeSpan.FromMinutes(5),
-                    stoppingToken);
+            logger.LogInformation("No start-job message was available.");
+            return;
+        }
 
-            if (startMessage is null)
-            {
-                await Task.Delay(
-                    TimeSpan.FromSeconds(5),
-                    stoppingToken);
+        try
+        {
+            await ProcessAsync(
+                receivedMessage.Content,
+                stoppingToken);
 
-                continue;
-            }
+            await queueService.DeleteAsync(
+                storageOptions.Value.StartQueueName,
+                receivedMessage,
+                stoppingToken);
+            // CA1873 suppressed: this is a low-frequency log statement in a student project.
+            // Readability is prioritized over the minor performance optimization.
+#pragma warning disable CA1873
+            logger.LogInformation(
+                "Completed job {JobId}.",
+                receivedMessage.Content.JobId);
+#pragma warning restore CA1873
+        }
+        catch (OperationCanceledException)
+        when (stoppingToken.IsCancellationRequested)
+        {
+            logger.LogInformation("Job execution was cancelled.");
+        }
+        catch (Exception exception)
+        {
+            logger.LogError(
+                exception,
+                "Failed to process job {JobId}.",
+                receivedMessage.Content.JobId);
 
-            try
-            {
-                await ProcessAsync(
-                    startMessage.Content,
-                    stoppingToken);
-
-                await queueService.DeleteAsync(
-                    storageOptions.Value.StartQueueName,
-                    startMessage,
-                    stoppingToken);
-            }
-            catch (OperationCanceledException) when (
-                stoppingToken.IsCancellationRequested)
-            {
-                break;
-            }
-            catch (Exception exception)
-            {
-                logger.LogError(
-                    exception,
-                    "Failed to process image generation job {JobId}.",
-                    startMessage.Content.JobId);
-
-                // Do not delete the message.
-                // It becomes visible again after the visibility timeout.
-            }
+            throw;
         }
     }
 

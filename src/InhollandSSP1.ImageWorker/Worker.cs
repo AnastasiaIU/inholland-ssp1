@@ -14,49 +14,57 @@ public class Worker(
     IOptions<AzureStorageOptions> storageOptions,
     ILogger<Worker> logger) : BackgroundService
 {
-    protected override async Task ExecuteAsync(CancellationToken stoppingToken)
+    protected override async Task ExecuteAsync(
+    CancellationToken stoppingToken)
     {
-        while (!stoppingToken.IsCancellationRequested)
+        var receivedMessage =
+            await queueService.ReceiveAsync<ImageProcessingMessage>(
+                storageOptions.Value.ImageQueueName,
+                TimeSpan.FromMinutes(5),
+                stoppingToken);
+
+        if (receivedMessage is null)
         {
-            var receivedMessage =
-                await queueService.ReceiveAsync<ImageProcessingMessage>(
-                    storageOptions.Value.ImageQueueName,
-                    TimeSpan.FromMinutes(5),
-                    stoppingToken);
+            logger.LogInformation(
+                "No image-processing message was available.");
 
-            if (receivedMessage is null)
-            {
-                await Task.Delay(
-                    TimeSpan.FromSeconds(5),
-                    stoppingToken);
+            return;
+        }
 
-                continue;
-            }
+        try
+        {
+            await ProcessAsync(
+                receivedMessage.Content,
+                stoppingToken);
 
-            try
-            {
-                await ProcessAsync(
-                    receivedMessage.Content,
-                    stoppingToken);
+            await queueService.DeleteAsync(
+                storageOptions.Value.ImageQueueName,
+                receivedMessage,
+                stoppingToken);
 
-                await queueService.DeleteAsync(
-                    storageOptions.Value.ImageQueueName,
-                    receivedMessage,
-                    stoppingToken);
-            }
-            catch (OperationCanceledException) when (
-                stoppingToken.IsCancellationRequested)
-            {
-                break;
-            }
-            catch (Exception exception)
-            {
-                logger.LogError(
-                    exception,
-                    "Failed to create image for station {StationId} and job {JobId}.",
-                    receivedMessage.Content.StationId,
-                    receivedMessage.Content.JobId);
-            }
+            // CA1873 suppressed: this is a low-frequency log statement in a student project.
+            // Readability is prioritized over the minor performance optimization.
+#pragma warning disable CA1873
+            logger.LogInformation(
+                "Completed image for station {StationId} and job {JobId}.",
+                receivedMessage.Content.StationId,
+                receivedMessage.Content.JobId);
+#pragma warning restore CA1873
+        }
+        catch (OperationCanceledException)
+            when (stoppingToken.IsCancellationRequested)
+        {
+            logger.LogInformation("Job execution was cancelled.");
+        }
+        catch (Exception exception)
+        {
+            logger.LogError(
+                exception,
+                "Failed to create image for station {StationId} and job {JobId}.",
+                receivedMessage.Content.StationId,
+                receivedMessage.Content.JobId);
+
+            throw;
         }
     }
 
