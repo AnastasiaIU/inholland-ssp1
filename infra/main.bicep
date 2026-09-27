@@ -22,6 +22,9 @@ param startQueueName string = 'start-jobs'
 @description('Name of the image-processing queue.')
 param imageQueueName string = 'image-jobs'
 
+@description('Container image tag to deploy.')
+param imageTag string = 'latest'
+
 var commonTags = {
   application: 'InhollandSSP1'
   environment: environmentName
@@ -46,7 +49,7 @@ var logAnalyticsWorkspaceName = 'log-${resourcePrefix}-${environmentName}'
 
 var apiContainerAppName = 'ca-${resourcePrefix}-api-${environmentName}'
 
-var apiImage = '${containerRegistry.outputs.loginServer}/inh-ssp1-api:latest'
+var apiImage = '${containerRegistry.outputs.loginServer}/inh-ssp1-api:${imageTag}'
 
 module storage './modules/storage.bicep' = {
   name: 'storage-${environmentName}'

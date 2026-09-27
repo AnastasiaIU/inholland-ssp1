@@ -1,0 +1,56 @@
+name: Deploy to Azure
+
+on:
+  workflow_run:
+    workflows:
+      - Build and push container images
+    branches:
+      - main
+    types:
+      - completed
+
+permissions:
+  contents: read
+  id-token: write
+
+concurrency:
+  group: deploy-development
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    name: Deploy infrastructure and applications
+    if: github.event.workflow_run.conclusion == 'success'
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Check out published commit
+        uses: actions/checkout@v6
+        with:
+          ref: ${{ github.event.workflow_run.head_sha }}
+
+      - name: Log in to Azure
+        uses: azure/login@v3
+        with:
+          client-id: ${{ secrets.AZURE_CLIENT_ID }}
+          tenant-id: ${{ secrets.AZURE_TENANT_ID }}
+          subscription-id: ${{ secrets.AZURE_SUBSCRIPTION_ID }}
+
+      - name: Validate Bicep template
+        run: az bicep build --file ./infra/main.bicep
+
+      - name: Deploy Bicep template
+        run: az deployment group create --name "inhssp1-dev-${{ github.event.workflow_run.head_sha }}" --resource-group "${{ vars.AZURE_RESOURCE_GROUP }}" --template-file ./infra/main.bicep --parameters ./infra/main.dev.bicepparam imageTag="${{ github.event.workflow_run.head_sha }}"
+
+      - name: Show deployed API URL
+        run: |
+          API_URL=$(az deployment group show \
+            --name "inhssp1-dev-${{ github.event.workflow_run.head_sha }}" \
+            --resource-group "${{ vars.AZURE_RESOURCE_GROUP }}" \
+            --query "properties.outputs.apiUrl.value" \
+            --output tsv)
+
+          echo "Deployed API: $API_URL"
+          echo "### Deployment" >> "$GITHUB_STEP_SUMMARY"
+          echo "- Commit: \`${{ github.event.workflow_run.head_sha }}\`" >> "$GITHUB_STEP_SUMMARY"
+          echo "- API: $API_URL" >> "$GITHUB_STEP_SUMMARY"
