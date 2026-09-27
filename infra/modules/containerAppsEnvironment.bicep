@@ -28,8 +28,16 @@ resource containerAppsEnvironment 'Microsoft.App/managedEnvironments@2026-01-01'
   name: environmentName
   location: location
   tags: tags
+  kind: 'WorkloadProfiles'
 
   properties: {
+    workloadProfiles: [
+      {
+        name: 'Consumption'
+        workloadProfileType: 'Consumption'
+      }
+    ]
+
     appLogsConfiguration: {
       destination: 'log-analytics'
 
