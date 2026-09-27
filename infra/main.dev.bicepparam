@@ -1,7 +1,7 @@
 using './main.bicep'
 
 param environmentName = 'dev'
-param location = 'belgiumcentral'
+param location = 'austriaeast'
 param resourcePrefix = 'inhssp1'
 
 param imageContainerName = 'weather-images'

@@ -5,13 +5,13 @@ param location string
 param storageAccountName string
 
 @description('Name of the Blob container where generated images are stored.')
-param imageContainerName string = 'weather-images'
+param imageContainerName string
 
 @description('Name of the queue used to start image-generation processes.')
-param startQueueName string = 'start-jobs'
+param startQueueName string
 
 @description('Name of the queue containing one image job per weather station.')
-param imageQueueName string = 'image-jobs'
+param imageQueueName string
 
 @description('Tags applied to the Storage account.')
 param tags object = {}

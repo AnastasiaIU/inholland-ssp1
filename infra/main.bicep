@@ -40,6 +40,14 @@ var containerRegistryName = take(
   50
 )
 
+var containerAppsEnvironmentName = 'cae-${resourcePrefix}-${environmentName}'
+
+var logAnalyticsWorkspaceName = 'log-${resourcePrefix}-${environmentName}'
+
+var apiContainerAppName = 'ca-${resourcePrefix}-api-${environmentName}'
+
+var apiImage = '${containerRegistry.outputs.loginServer}/inh-ssp1-api:latest'
+
 module storage './modules/storage.bicep' = {
   name: 'storage-${environmentName}'
 
@@ -63,6 +71,36 @@ module containerRegistry './modules/containerRegistry.bicep' = {
   }
 }
 
+module containerAppsEnvironment './modules/containerAppsEnvironment.bicep' = {
+  name: 'container-apps-environment-${environmentName}'
+
+  params: {
+    location: location
+    environmentName: containerAppsEnvironmentName
+    logAnalyticsWorkspaceName: logAnalyticsWorkspaceName
+    tags: commonTags
+  }
+}
+
+module apiContainerApp './modules/apiContainerApp.bicep' = {
+  name: 'api-container-app-${environmentName}'
+
+  params: {
+    location: location
+    appName: apiContainerAppName
+    environmentId: containerAppsEnvironment.outputs.environmentId
+
+    registryName: containerRegistry.outputs.name
+    registryLoginServer: containerRegistry.outputs.loginServer
+    imageName: apiImage
+
+    storageAccountName: storage.outputs.storageAccountName
+    startQueueName: startQueueName
+
+    tags: commonTags
+  }
+}
+
 output storageAccountName string = storage.outputs.storageAccountName
 output blobServiceUrl string = storage.outputs.blobServiceUrl
 output queueServiceUrl string = storage.outputs.queueServiceUrl
@@ -70,3 +108,7 @@ output imageContainerName string = storage.outputs.imageContainerName
 output containerRegistryName string = containerRegistry.outputs.name
 output containerRegistryId string = containerRegistry.outputs.id
 output containerRegistryLoginServer string = containerRegistry.outputs.loginServer
+output containerAppsEnvironmentId string = containerAppsEnvironment.outputs.environmentId
+output containerAppsEnvironmentName string = containerAppsEnvironment.outputs.environmentName
+output logAnalyticsWorkspaceId string = containerAppsEnvironment.outputs.logAnalyticsWorkspaceId
+output apiUrl string = apiContainerApp.outputs.appUrl
