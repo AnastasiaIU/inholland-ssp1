@@ -1,0 +1,70 @@
+name: Build and push container images
+
+on:
+  workflow_run:
+    workflows:
+      - CI
+    branches:
+      - main
+    types:
+      - completed
+
+permissions:
+  contents: read
+
+env:
+  API_IMAGE: inh-ssp1-api
+  START_WORKER_IMAGE: inh-ssp1-start-job-worker
+  IMAGE_WORKER_IMAGE: inh-ssp1-image-worker
+
+jobs:
+  build-and-push:
+    name: Build and push images
+    if: github.event.workflow_run.conclusion == 'success'
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v6
+        with:
+          ref: ${{ github.event.workflow_run.head_sha }}
+
+      - name: Log in to Azure Container Registry
+        uses: docker/login-action@v3
+        with:
+          registry: ${{ secrets.ACR_LOGIN_SERVER }}
+          username: ${{ secrets.ACR_USERNAME }}
+          password: ${{ secrets.ACR_PASSWORD }}
+
+      # Build all images before pushing anything.
+      - name: Build API image
+        run: docker build --file src/InhollandSSP1.Api/Dockerfile --tag "${{ env.API_IMAGE }}:${{ github.event.workflow_run.head_sha }}" .
+
+      - name: Build start job worker image
+        run: docker build --file src/InhollandSSP1.StartJobWorker/Dockerfile --tag "${{ env.START_WORKER_IMAGE }}:${{ github.event.workflow_run.head_sha }}" .
+
+      - name: Build image worker image
+        run: docker build --file src/InhollandSSP1.ImageWorker/Dockerfile --tag "${{ env.IMAGE_WORKER_IMAGE }}:${{ github.event.workflow_run.head_sha }}" .
+
+      # Push immutable commit-specific tags.
+      - name: Push API image
+        run: docker push "${{ env.API_IMAGE }}:${{ github.event.workflow_run.head_sha }}"
+
+      - name: Push start job worker image
+        run: docker push "${{ env.START_WORKER_IMAGE }}:${{ github.event.workflow_run.head_sha }}"
+
+      - name: Push image worker image
+        run: docker push "${{ env.IMAGE_WORKER_IMAGE }}:${{ github.event.workflow_run.head_sha }}"
+
+      # These steps run only if every previous build and push succeeded.
+      - name: Tag all images as latest
+        run: |
+          docker tag "${{ env.API_IMAGE }}:${{ github.event.workflow_run.head_sha }}" "${{ env.API_IMAGE }}:latest"
+          docker tag "${{ env.START_WORKER_IMAGE }}:${{ github.event.workflow_run.head_sha }}" "${{ env.START_WORKER_IMAGE }}:latest"
+          docker tag "${{ env.IMAGE_WORKER_IMAGE }}:${{ github.event.workflow_run.head_sha }}" "${{ env.IMAGE_WORKER_IMAGE }}:latest"
+
+      - name: Push latest tags
+        run: |
+          docker push "${{ env.API_IMAGE }}:latest"
+          docker push "${{ env.START_WORKER_IMAGE }}:latest"
+          docker push "${{ env.IMAGE_WORKER_IMAGE }}:latest"
