@@ -150,7 +150,7 @@ resource imageWorker 'Microsoft.App/jobs@2026-01-01' = {
           ]
 
           resources: {
-            cpu: json('0.5')
+            cpu: json('0.25')
             memory: '0.5Gi'
           }
         }
