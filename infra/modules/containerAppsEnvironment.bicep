@@ -30,13 +30,6 @@ resource containerAppsEnvironment 'Microsoft.App/managedEnvironments@2026-01-01'
   tags: tags
 
   properties: {
-    workloadProfiles: [
-      {
-        name: 'Consumption'
-        workloadProfileType: 'Consumption'
-      }
-    ]
-
     appLogsConfiguration: {
       destination: 'log-analytics'
 
@@ -45,6 +38,8 @@ resource containerAppsEnvironment 'Microsoft.App/managedEnvironments@2026-01-01'
         sharedKey: logAnalyticsWorkspace.listKeys().primarySharedKey
       }
     }
+
+    vnetConfiguration: {}
   }
 }
 
