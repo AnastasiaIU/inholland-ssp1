@@ -35,6 +35,11 @@ var storageAccountName = take(
   24
 )
 
+var containerRegistryName = take(
+  toLower('acr${resourcePrefix}${environmentName}${uniqueSuffix}'),
+  50
+)
+
 module storage './modules/storage.bicep' = {
   name: 'storage-${environmentName}'
 
@@ -48,7 +53,20 @@ module storage './modules/storage.bicep' = {
   }
 }
 
+module containerRegistry './modules/containerRegistry.bicep' = {
+  name: 'container-registry-${environmentName}'
+
+  params: {
+    registryName: containerRegistryName
+    location: location
+    tags: commonTags
+  }
+}
+
 output storageAccountName string = storage.outputs.storageAccountName
 output blobServiceUrl string = storage.outputs.blobServiceUrl
 output queueServiceUrl string = storage.outputs.queueServiceUrl
 output imageContainerName string = storage.outputs.imageContainerName
+output containerRegistryName string = containerRegistry.outputs.name
+output containerRegistryId string = containerRegistry.outputs.id
+output containerRegistryLoginServer string = containerRegistry.outputs.loginServer
