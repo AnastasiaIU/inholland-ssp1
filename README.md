@@ -146,3 +146,13 @@ Required GitHub configuration:
 
 - Variables: `ACR_LOGIN_SERVER`, `AZURE_RESOURCE_GROUP`
 - Secrets: `ACR_USERNAME`, `ACR_PASSWORD`, `AZURE_CLIENT_ID`, `AZURE_TENANT_ID`, `AZURE_SUBSCRIPTION_ID`, `UNSPLASH_ACCESS_KEY`, `IMAGE_API_KEY`
+
+## Attribution
+
+This project uses weather data from [Buienradar.nl](https://www.buienradar.nl).
+
+> (C)opyright Buienradar / RTL. Alle rechten voorbehouden.
+>
+> Deze feed mag vrij worden gebruikt onder voorwaarde van bronvermelding buienradar.nl inclusief een hyperlink naar https://www.buienradar.nl. Aan de feed kunnen door gebruikers of andere personen geen rechten worden ontleend.
+
+The source photograph used for image generation is provided by Unsplash: [Photo](https://unsplash.com/photos/cloudy-sky-during-daytime-E9aetBe2w40) by [Sam Schooler](https://unsplash.com/@sam) on [Unsplash](https://unsplash.com/).
