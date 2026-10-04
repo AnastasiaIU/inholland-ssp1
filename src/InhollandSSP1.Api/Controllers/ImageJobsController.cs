@@ -1,4 +1,6 @@
-﻿using InhollandSSP1.Application.Interfaces;
+﻿using InhollandSSP1.Api.Authentication;
+using InhollandSSP1.Application.Interfaces;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 
 namespace InhollandSSP1.Api.Controllers;
@@ -10,6 +12,7 @@ public class ImageJobsController(
     IImageJobStatusService statusService,
     IBlobStorageService blobStorageService) : ControllerBase
 {
+    [Authorize(AuthenticationSchemes = ApiKeyAuthenticationHandler.SchemeName)]
     [HttpPost]
     public async Task<IActionResult> StartAsync(
         CancellationToken cancellationToken)
@@ -23,6 +26,7 @@ public class ImageJobsController(
         });
     }
 
+    [Authorize(AuthenticationSchemes = ApiKeyAuthenticationHandler.SchemeName)]
     [HttpGet("{jobId:guid}")]
     public async Task<IActionResult> GetStatusAsync(
         Guid jobId,
@@ -129,6 +133,7 @@ public class ImageJobsController(
         return File(imageStream, "image/png");
     }
 
+    [Authorize(AuthenticationSchemes = ApiKeyAuthenticationHandler.SchemeName)]
     [HttpGet("{jobId:guid}/blob-images")]
     public async Task<IActionResult> GetBlobImagesAsync(
         Guid jobId,

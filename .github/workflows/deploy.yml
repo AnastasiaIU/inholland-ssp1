@@ -42,6 +42,7 @@ jobs:
       - name: Deploy Bicep template
         env:
           UNSPLASH_ACCESS_KEY: ${{ secrets.UNSPLASH_ACCESS_KEY }}
+          IMAGE_API_KEY: ${{ secrets.IMAGE_API_KEY }}
         run: az deployment group create --name "inhssp1-dev-${{ github.event.workflow_run.head_sha }}" --resource-group "${{ vars.AZURE_RESOURCE_GROUP }}" --template-file ./infra/main.bicep --parameters ./infra/main.dev.bicepparam imageTag="${{ github.event.workflow_run.head_sha }}"
 
       - name: Show deployed API URL

@@ -2,10 +2,12 @@ using Azure.Data.Tables;
 using Azure.Identity;
 using Azure.Storage.Blobs;
 using Azure.Storage.Queues;
+using InhollandSSP1.Api.Authentication;
 using InhollandSSP1.Api.Services;
 using InhollandSSP1.Application.Interfaces;
 using InhollandSSP1.Infrastructure.Configuration;
 using InhollandSSP1.Infrastructure.Storage;
+using Microsoft.AspNetCore.Authentication;
 using Microsoft.Extensions.Options;
 using System.Text.Json.Serialization;
 
@@ -119,6 +121,26 @@ builder.Services.AddSingleton<
     IBlobStorageService,
     BlobStorageService>();
 
+builder.Services
+    .AddOptions<ApiKeyOptions>()
+    .Bind(builder.Configuration.GetSection(
+        ApiKeyOptions.SectionName))
+    .Validate(
+        options => !string.IsNullOrWhiteSpace(options.Key),
+        "API key is required.")
+    .ValidateOnStart();
+
+builder.Services
+    .AddAuthentication(
+        ApiKeyAuthenticationHandler.SchemeName)
+    .AddScheme<
+        AuthenticationSchemeOptions,
+        ApiKeyAuthenticationHandler>(
+        ApiKeyAuthenticationHandler.SchemeName,
+        _ => { });
+
+builder.Services.AddAuthorization();
+
 var app = builder.Build();
 
 // Enable OpenAPI only during development
@@ -128,7 +150,7 @@ if (app.Environment.IsDevelopment()) app.MapOpenApi();
 app.UseHttpsRedirection();
 
 // Apply authorization middleware
-// (currently unused, but can be extended later)
+app.UseAuthentication();
 app.UseAuthorization();
 
 // Map controller endpoints (e.g. /api/image-jobs)

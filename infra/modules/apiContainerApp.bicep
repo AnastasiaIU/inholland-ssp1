@@ -31,6 +31,10 @@ param statusTableName string
 @description('Name of the Blob container containing generated images.')
 param imageContainerName string
 
+@secure()
+@description('API key required to start image-generation jobs.')
+param imageApiKey string
+
 resource registry 'Microsoft.ContainerRegistry/registries@2025-11-01' existing = {
   name: registryName
 }
@@ -83,6 +87,10 @@ resource api 'Microsoft.App/containerApps@2026-01-01' = {
           name: 'registry-password'
           value: registryCredentials.passwords[0].value
         }
+        {
+          name: 'image-api-key'
+          value: imageApiKey
+}
       ]
     }
 
@@ -108,6 +116,10 @@ resource api 'Microsoft.App/containerApps@2026-01-01' = {
             {
               name: 'AzureStorage__ImageContainerName'
               value: imageContainerName
+            }
+            {
+              name: 'ApiKey__Key'
+              secretRef: 'image-api-key'
             }
           ]
 

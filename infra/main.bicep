@@ -35,6 +35,11 @@ param unsplashPhotoId string = 'E9aetBe2w40'
 @description('Name of the image-job status table.')
 param statusTableName string = 'imagejobs'
 
+@secure()
+@minLength(32)
+@description('API key required to start image-generation jobs.')
+param imageApiKey string
+
 var commonTags = {
   application: 'InhollandSSP1'
   environment: environmentName
@@ -111,6 +116,7 @@ module apiContainerApp './modules/apiContainerApp.bicep' = {
     location: location
     appName: apiContainerAppName
     environmentId: containerAppsEnvironment.outputs.environmentId
+    imageApiKey: imageApiKey
 
     registryName: containerRegistry.outputs.name
     registryLoginServer: containerRegistry.outputs.loginServer

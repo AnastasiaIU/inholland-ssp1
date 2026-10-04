@@ -11,3 +11,5 @@ param imageQueueName = 'image-jobs'
 param unsplashAccessKey = readEnvironmentVariable('UNSPLASH_ACCESS_KEY', '')
 
 param statusTableName = 'imagejobs'
+
+param imageApiKey = readEnvironmentVariable('IMAGE_API_KEY', 'REPLACE_THIS_WITH_SECURE_API_KEY')
