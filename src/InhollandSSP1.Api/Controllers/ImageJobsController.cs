@@ -67,39 +67,26 @@ public class ImageJobsController(
             jobId,
             cancellationToken);
 
-        var images = blobUris
+        var apiBaseUrl =
+            $"{Request.Scheme}://{Request.Host}{Request.PathBase}";
+
+        var apiLinks = blobUris
             .Select(blobUri =>
-                {
-                    var imageName = Uri.UnescapeDataString(
-                        Path.GetFileName(blobUri.AbsolutePath));
-                    
-                    var path = Url.Action(
-                        nameof(GetImageAsync),
-                        values: new
-                        {
-                            jobId,
-                            image = imageName
-                        });
-                    
-                    if (path is null)
-                    {
-                        throw new InvalidOperationException(
-                            $"Unable to generate an API URL for image '{imageName}'.");
-                    }
-                    
-                    return new Uri(
-                        new Uri($"{Request.Scheme}://{Request.Host}"),
-                        path);
-                })
+            {
+                var imageName = Uri.UnescapeDataString(
+                    Path.GetFileName(blobUri.AbsolutePath));
+
+                return $"{apiBaseUrl}/api/image-jobs/{jobId}/images/{Uri.EscapeDataString(imageName)}";
+            })
             .ToList();
-        
+
         return Ok(new
         {
             JobId = jobId,
             Status = progress.Status,
             TotalImages = progress.TotalImages,
-            GeneratedImages = images.Count,
-            Images = images
+            GeneratedImages = apiLinks.Count,
+            Images = apiLinks
         });
     }
 
