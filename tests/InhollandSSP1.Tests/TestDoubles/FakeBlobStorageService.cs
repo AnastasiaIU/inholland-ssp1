@@ -6,13 +6,17 @@ public class FakeBlobStorageService : IBlobStorageService
 {
     public IReadOnlyList<Uri> Images { get; set; } = [];
 
+    public byte[]? ImageContent { get; set; }
+
     public Task<Uri> UploadImageAsync(
         Stream image,
         string blobName,
         CancellationToken cancellationToken = default)
     {
-        return Task.FromResult(
-            new Uri($"https://storage.test/weather-images/{blobName}"));
+        var uri = new Uri(
+            $"https://storage.test/weather-images/{blobName}");
+
+        return Task.FromResult(uri);
     }
 
     public Task<IReadOnlyList<Uri>> ListImagesAsync(
@@ -20,5 +24,17 @@ public class FakeBlobStorageService : IBlobStorageService
         CancellationToken cancellationToken = default)
     {
         return Task.FromResult(Images);
+    }
+
+    public Task<Stream?> OpenImageAsync(
+        Guid jobId,
+        string imageName,
+        CancellationToken cancellationToken = default)
+    {
+        Stream? result = ImageContent is null
+            ? null
+            : new MemoryStream(ImageContent);
+
+        return Task.FromResult(result);
     }
 }

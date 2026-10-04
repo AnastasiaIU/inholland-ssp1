@@ -10,4 +10,9 @@ public interface IBlobStorageService
     Task<IReadOnlyList<Uri>> ListImagesAsync(
         Guid jobId,
         CancellationToken cancellationToken = default);
+
+    Task<Stream?> OpenImageAsync(
+        Guid jobId,
+        string imageName,
+        CancellationToken cancellationToken = default);
 }

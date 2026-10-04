@@ -1,14 +1,33 @@
 @InhollandSSP1_HostAddress = https://ca-inhssp1-api-dev.mangobeach-094cdd7f.austriaeast.azurecontainerapps.io
 
-### Start image-generation process
+### Start image-generation job
 # @name startImageJob
 POST {{InhollandSSP1_HostAddress}}/api/image-jobs
 Accept: application/json
 
-### Get status of the newly created job
+###
+
+### Get job status
 GET {{InhollandSSP1_HostAddress}}/api/image-jobs/{{startImageJob.response.body.$.jobId}}
 Accept: application/json
 
-### Get generated images
+###
+
+### Get API links for generated images
+# @name getImages
 GET {{InhollandSSP1_HostAddress}}/api/image-jobs/{{startImageJob.response.body.$.jobId}}/images
 Accept: application/json
+
+###
+
+### Get one generated image
+GET {{InhollandSSP1_HostAddress}}/api/image-jobs/{{startImageJob.response.body.$.jobId}}/images/6275.png
+Accept: image/png
+
+###
+
+### Get direct Blob Storage links
+GET {{InhollandSSP1_HostAddress}}/api/image-jobs/{{startImageJob.response.body.$.jobId}}/blob-images
+Accept: application/json
+
+###

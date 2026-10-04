@@ -71,4 +71,21 @@ public class BlobStorageService(
 
         return images;
     }
+
+    public async Task<Stream?> OpenImageAsync(
+        Guid jobId,
+        string imageName,
+        CancellationToken cancellationToken = default)
+    {
+        var blobName = $"{jobId}/{imageName}";
+        var blobClient = _containerClient.GetBlobClient(blobName);
+
+        var exists = await blobClient.ExistsAsync(
+            cancellationToken);
+
+        if (!exists.Value) return null;
+
+        return await blobClient.OpenReadAsync(
+            cancellationToken: cancellationToken);
+    }
 }

@@ -63,7 +63,97 @@ public class ImageJobsController(
             });
         }
 
-        var images = await blobStorageService.ListImagesAsync(
+        var blobUris = await blobStorageService.ListImagesAsync(
+            jobId,
+            cancellationToken);
+
+        var apiLinks = blobUris
+            .Select(blobUri =>
+            {
+                var imageName = Uri.UnescapeDataString(
+                    Path.GetFileName(blobUri.AbsolutePath));
+                
+                return Url.ActionLink(
+                    nameof(GetImageAsync),
+                    values: new
+                    {
+                        jobId,
+                        image = imageName
+                    });
+            })
+            .Where(link => link is not null)
+            .ToList();
+        
+        return Ok(new
+        {
+            JobId = jobId,
+            Status = progress.Status,
+            TotalImages = progress.TotalImages,
+            GeneratedImages = apiLinks.Count,
+            Images = apiLinks
+        });
+    }
+
+    [HttpGet("{jobId:guid}/images/{image}")]
+    public async Task<IActionResult> GetImageAsync(
+        Guid jobId,
+        string image,
+        CancellationToken cancellationToken)
+    {
+        var progress = await statusService.GetAsync(
+            jobId,
+            cancellationToken);
+
+        if (progress is null)
+        {
+            return NotFound(new
+            {
+                Message = $"Image job '{jobId}' was not found."
+            });
+        }
+
+        if (!IsValidImageName(image))
+        {
+            return BadRequest(new
+            {
+                Message = "The image name is invalid."
+            });
+        }
+
+        var imageStream = await blobStorageService.OpenImageAsync(
+            jobId,
+            image,
+            cancellationToken);
+
+        if (imageStream is null)
+        {
+            return NotFound(new
+            {
+                Message = $"Image '{image}' was not found for job '{jobId}'."
+            });
+        }
+
+        return File(imageStream, "image/png");
+    }
+
+    [HttpGet("{jobId:guid}/blob-images")]
+    public async Task<IActionResult> GetBlobImagesAsync(
+        Guid jobId,
+        CancellationToken cancellationToken)
+    {
+        var progress = await statusService.GetAsync(
+            jobId,
+            cancellationToken);
+
+        if (progress is null)
+        {
+            return NotFound(new
+            {
+                Message = $"Image job '{jobId}' was not found."
+            });
+        }
+
+        var blobUris = await blobStorageService.ListImagesAsync(
             jobId,
             cancellationToken);
 
@@ -72,8 +162,17 @@ public class ImageJobsController(
             JobId = jobId,
             Status = progress.Status,
             TotalImages = progress.TotalImages,
-            GeneratedImages = images.Count,
-            Images = images
+            GeneratedImages = blobUris.Count,
+            Images = blobUris
         });
+    }
+
+    private static bool IsValidImageName(string imageName)
+    {
+        return !string.IsNullOrWhiteSpace(imageName)
+            && imageName == Path.GetFileName(imageName)
+            && imageName.EndsWith(
+                ".png",
+                StringComparison.OrdinalIgnoreCase);
     }
 }
