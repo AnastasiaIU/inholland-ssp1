@@ -6,6 +6,8 @@ public class FakeBlobStorageService : IBlobStorageService
 {
     public IReadOnlyList<Uri> Images { get; set; } = [];
 
+    public IReadOnlyList<Uri> SasImages { get; set; } = [];
+
     public byte[]? ImageContent { get; set; }
 
     public Task<Uri> UploadImageAsync(
@@ -36,5 +38,13 @@ public class FakeBlobStorageService : IBlobStorageService
             : new MemoryStream(ImageContent);
 
         return Task.FromResult(result);
+    }
+
+    public Task<IReadOnlyList<Uri>> ListImageSasUrisAsync(
+        Guid jobId,
+        TimeSpan validity,
+        CancellationToken cancellationToken = default)
+    {
+        return Task.FromResult(SasImages);
     }
 }

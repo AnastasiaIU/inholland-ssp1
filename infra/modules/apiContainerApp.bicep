@@ -131,9 +131,9 @@ var storageTableDataContributorRoleId = subscriptionResourceId(
   '0a9a7e1f-b9d0-4cc4-a60d-0319b160aaa3'
 )
 
-var storageBlobDataReaderRoleId = subscriptionResourceId(
+var storageBlobDataContributorRoleId = subscriptionResourceId(
   'Microsoft.Authorization/roleDefinitions',
-  '2a2b9908-6ea1-4ae2-8e65-a410df84e7d1'
+  'ba92f5b4-2d11-453d-a403-e96b0029c9fe'
 )
 
 resource queueDataContributorRole 'Microsoft.Authorization/roleAssignments@2022-04-01' = {
@@ -173,14 +173,14 @@ resource blobDataReaderRole 'Microsoft.Authorization/roleAssignments@2022-04-01'
   name: guid(
     storageAccount.id,
     api.id,
-    storageBlobDataReaderRoleId
+    storageBlobDataContributorRoleId
   )
   scope: storageAccount
 
   properties: {
     principalId: api.identity.principalId
     principalType: 'ServicePrincipal'
-    roleDefinitionId: storageBlobDataReaderRoleId
+    roleDefinitionId: storageBlobDataContributorRoleId
   }
 }
 

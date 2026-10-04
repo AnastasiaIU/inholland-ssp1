@@ -1,7 +1,8 @@
 ﻿using Azure.Storage.Blobs;
 using Azure.Storage.Blobs.Models;
-using InhollandSSP1.Infrastructure.Configuration;
+using Azure.Storage.Sas;
 using InhollandSSP1.Application.Interfaces;
+using InhollandSSP1.Infrastructure.Configuration;
 using Microsoft.Extensions.Options;
 
 namespace InhollandSSP1.Infrastructure.Storage;
@@ -87,5 +88,57 @@ public class BlobStorageService(
 
         return await blobClient.OpenReadAsync(
             cancellationToken: cancellationToken);
+    }
+
+    public async Task<IReadOnlyList<Uri>> ListImageSasUrisAsync(
+        Guid jobId,
+        TimeSpan validity,
+        CancellationToken cancellationToken = default)
+    {
+        var startsOn = DateTimeOffset.UtcNow.AddMinutes(-5);
+        var expiresOn = DateTimeOffset.UtcNow.Add(validity);
+
+        var delegationKeyResponse =
+            await blobServiceClient.GetUserDelegationKeyAsync(
+                startsOn,
+                expiresOn,
+                cancellationToken);
+
+        var delegationKey = delegationKeyResponse.Value;
+        var images = new List<Uri>();
+        var prefix = $"{jobId}/";
+
+        await foreach (var blob in _containerClient.GetBlobsAsync(
+            traits: BlobTraits.None,
+            states: BlobStates.None,
+            prefix: prefix,
+            cancellationToken: cancellationToken))
+        {
+            var sasBuilder = new BlobSasBuilder(
+                BlobSasPermissions.Read,
+                expiresOn)
+            {
+                BlobContainerName = _containerClient.Name,
+                BlobName = blob.Name,
+                Resource = "b",
+                StartsOn = startsOn
+            };
+
+            var sasParameters = sasBuilder.ToSasQueryParameters(
+                delegationKey,
+                blobServiceClient.AccountName);
+
+            var blobClient = _containerClient.GetBlobClient(
+                blob.Name);
+
+            var sasUri = new UriBuilder(blobClient.Uri)
+            {
+                Query = sasParameters.ToString()
+            };
+
+            images.Add(sasUri.Uri);
+        }
+
+        return images;
     }
 }

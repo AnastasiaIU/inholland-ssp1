@@ -26,7 +26,7 @@ Accept: image/png
 
 ###
 
-### Get direct Blob Storage links
+### Get temporary direct Blob links
 GET {{InhollandSSP1_HostAddress}}/api/image-jobs/{{startImageJob.response.body.$.jobId}}/blob-images
 Accept: application/json
 

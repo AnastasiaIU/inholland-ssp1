@@ -15,4 +15,9 @@ public interface IBlobStorageService
         Guid jobId,
         string imageName,
         CancellationToken cancellationToken = default);
+
+    Task<IReadOnlyList<Uri>> ListImageSasUrisAsync(
+        Guid jobId,
+        TimeSpan validity,
+        CancellationToken cancellationToken = default);
 }

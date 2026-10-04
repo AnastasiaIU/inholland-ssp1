@@ -19,10 +19,7 @@ public class ImageJobsController(
 
         return Accepted(new
         {
-            JobId = jobId,
-            StatusUrl = Url.ActionLink(
-                nameof(GetStatusAsync),
-                values: new { jobId })
+            JobId = jobId
         });
     }
 
@@ -149,8 +146,11 @@ public class ImageJobsController(
             });
         }
 
-        var blobUris = await blobStorageService.ListImagesAsync(
+        var validity = TimeSpan.FromMinutes(15);
+
+        var images = await blobStorageService.ListImageSasUrisAsync(
             jobId,
+            validity,
             cancellationToken);
 
         return Ok(new
@@ -158,8 +158,9 @@ public class ImageJobsController(
             JobId = jobId,
             Status = progress.Status,
             TotalImages = progress.TotalImages,
-            GeneratedImages = blobUris.Count,
-            Images = blobUris
+            GeneratedImages = images.Count,
+            LinksExpireAt = DateTimeOffset.UtcNow.Add(validity),
+            Images = images
         });
     }
 
