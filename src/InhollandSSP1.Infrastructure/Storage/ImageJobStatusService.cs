@@ -101,7 +101,7 @@ public class ImageJobStatusService(
             JobRowKey,
             cancellationToken: cancellationToken);
 
-        if (!response.HasValue) return null;
+        if (!response.HasValue || response.Value is null) return null;
 
         var entity = response.Value;
 
@@ -124,19 +124,9 @@ public class ImageJobStatusService(
             attempt <= MaximumUpdateAttempts;
             attempt++)
         {
-            var response =
-                await tableClient.GetEntityIfExistsAsync<ImageJobEntity>(
-                    GetPartitionKey(jobId),
-                    JobRowKey,
-                    cancellationToken: cancellationToken);
-
-            if (!response.HasValue)
-            {
-                throw new InvalidOperationException(
-                    $"Image job '{jobId}' does not exist.");
-            }
-
-            var entity = response.Value;
+            var entity = await GetJobEntityAsync(
+                jobId,
+                cancellationToken);
 
             update(entity);
             entity.UpdatedAt = DateTimeOffset.UtcNow;
@@ -220,19 +210,7 @@ public class ImageJobStatusService(
 
             if (existingResult.HasValue) return;
 
-            var jobResponse =
-                await tableClient.GetEntityIfExistsAsync<ImageJobEntity>(
-                    partitionKey,
-                    JobRowKey,
-                    cancellationToken: cancellationToken);
-
-            if (!jobResponse.HasValue)
-            {
-                throw new InvalidOperationException(
-                    $"Image job '{jobId}' does not exist.");
-            }
-
-            var job = jobResponse.Value;
+            var job = await GetJobEntityAsync(jobId, cancellationToken);
 
             var imageResult = new ImageResultEntity
             {
@@ -292,5 +270,24 @@ public class ImageJobStatusService(
         throw new InvalidOperationException(
             $"Could not record the result for station " +
             $"'{stationId}' in job '{jobId}'.");
+    }
+
+    private async Task<ImageJobEntity> GetJobEntityAsync(
+        Guid jobId,
+        CancellationToken cancellationToken)
+    {
+        var response =
+            await tableClient.GetEntityIfExistsAsync<ImageJobEntity>(
+                GetPartitionKey(jobId),
+                JobRowKey,
+                cancellationToken: cancellationToken);
+
+        if (!response.HasValue || response.Value is null)
+        {
+            throw new InvalidOperationException(
+                $"Image job '{jobId}' does not exist.");
+        }
+
+        return response.Value;
     }
 }

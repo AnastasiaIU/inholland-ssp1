@@ -4,14 +4,11 @@
 # @name startImageJob
 POST {{InhollandSSP1_HostAddress}}/api/image-jobs
 Accept: application/json
-Timeout: 120
 
 ### Get status of the newly created job
 GET {{InhollandSSP1_HostAddress}}/api/image-jobs/{{startImageJob.response.body.$.jobId}}
 Accept: application/json
-Timeout: 60
 
 ### Get generated images
 GET {{InhollandSSP1_HostAddress}}/api/image-jobs/{{startImageJob.response.body.$.jobId}}/images
 Accept: application/json
-Timeout: 60
