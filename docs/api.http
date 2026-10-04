@@ -1,15 +1,18 @@
 @InhollandSSP1_HostAddress = https://ca-inhssp1-api-dev.mangobeach-094cdd7f.austriaeast.azurecontainerapps.io
+@apiKey = REPLACE_WITH_YOUR_REAL_API_KEY
 
 ### Start image-generation job
 # @name startImageJob
 POST {{InhollandSSP1_HostAddress}}/api/image-jobs
 Accept: application/json
+X-API-Key: {{apiKey}}
 
 ###
 
 ### Get job status
 GET {{InhollandSSP1_HostAddress}}/api/image-jobs/{{startImageJob.response.body.$.jobId}}
 Accept: application/json
+X-API-Key: {{apiKey}}
 
 ###
 
@@ -29,5 +32,6 @@ Accept: image/png
 ### Get temporary direct Blob links
 GET {{InhollandSSP1_HostAddress}}/api/image-jobs/{{startImageJob.response.body.$.jobId}}/blob-images
 Accept: application/json
+X-API-Key: {{apiKey}}
 
 ###

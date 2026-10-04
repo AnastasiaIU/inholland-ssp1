@@ -40,6 +40,9 @@ param statusTableName string = 'imagejobs'
 @description('API key required to start image-generation jobs.')
 param imageApiKey string
 
+@description('Whether the API and worker jobs should be deployed.')
+param deployApplications bool = true
+
 var commonTags = {
   application: 'InhollandSSP1'
   environment: environmentName
@@ -109,7 +112,7 @@ module containerAppsEnvironment './modules/containerAppsEnvironment.bicep' = {
   }
 }
 
-module apiContainerApp './modules/apiContainerApp.bicep' = {
+module apiContainerApp './modules/apiContainerApp.bicep' = if (deployApplications) {
   name: 'api-container-app-${environmentName}'
 
   params: {
@@ -131,7 +134,7 @@ module apiContainerApp './modules/apiContainerApp.bicep' = {
   }
 }
 
-module startJobWorker './modules/startJobWorker.bicep' = {
+module startJobWorker './modules/startJobWorker.bicep' = if (deployApplications) {
   name: 'start-job-worker-${environmentName}'
 
   params: {
@@ -158,7 +161,7 @@ module startJobWorker './modules/startJobWorker.bicep' = {
   }
 }
 
-module imageWorker './modules/imageWorker.bicep' = {
+module imageWorker './modules/imageWorker.bicep' = if (deployApplications) {
   name: 'image-worker-${environmentName}'
 
   params: {
@@ -199,7 +202,7 @@ output containerRegistryLoginServer string = containerRegistry.outputs.loginServ
 output containerAppsEnvironmentId string = containerAppsEnvironment.outputs.environmentId
 output containerAppsEnvironmentName string = containerAppsEnvironment.outputs.environmentName
 output logAnalyticsWorkspaceId string = containerAppsEnvironment.outputs.logAnalyticsWorkspaceId
-output apiUrl string = apiContainerApp.outputs.appUrl
-output startJobWorkerName string = startJobWorker.outputs.jobName
-output imageWorkerName string = imageWorker.outputs.jobName
+output apiUrl string = deployApplications ? apiContainerApp!.outputs.appUrl : ''
+output startJobWorkerName string = deployApplications ? startJobWorker!.outputs.jobName : ''
+output imageWorkerName string = deployApplications ? imageWorker!.outputs.jobName : ''
 output statusTableName string = storage.outputs.statusTableName
