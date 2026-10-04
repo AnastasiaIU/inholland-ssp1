@@ -47,7 +47,7 @@ resource imageContainer 'Microsoft.Storage/storageAccounts/blobServices/containe
   parent: blobService
 
   properties: {
-    publicAccess: 'Blob'
+    publicAccess: 'None'
   }
 }
 
