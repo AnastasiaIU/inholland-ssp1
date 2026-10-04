@@ -7,4 +7,5 @@ public class AzureStorageOptions
     public string ImageContainerName { get; set; } = string.Empty;
     public string StartQueueName { get; set; } = string.Empty;
     public string ImageQueueName { get; set; } = string.Empty;
+    public string StatusTableName { get; set; } = string.Empty;
 }

@@ -16,6 +16,9 @@ param imageQueueName string
 @description('Tags applied to the Storage account.')
 param tags object = {}
 
+@description('Name of the table containing image-job status.')
+param statusTableName string = 'imagejobs'
+
 resource storageAccount 'Microsoft.Storage/storageAccounts@2026-04-01' = {
   name: storageAccountName
   location: location
@@ -64,9 +67,19 @@ resource queues 'Microsoft.Storage/storageAccounts/queueServices/queues@2026-04-
   }
 ]
 
+resource tableService 'Microsoft.Storage/storageAccounts/tableServices@2026-04-01' = {
+  name: 'default'
+  parent: storageAccount
+}
+
+resource statusTable 'Microsoft.Storage/storageAccounts/tableServices/tables@2026-04-01' = {
+  name: statusTableName
+  parent: tableService
+}
+
 output storageAccountName string = storageAccount.name
 output storageAccountId string = storageAccount.id
 output imageContainerName string = imageContainer.name
-
 output blobServiceUrl string = storageAccount.properties.primaryEndpoints.blob
 output queueServiceUrl string = storageAccount.properties.primaryEndpoints.queue
+output statusTableName string = statusTable.name

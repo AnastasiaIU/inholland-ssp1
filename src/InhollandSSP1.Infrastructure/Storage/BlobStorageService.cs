@@ -49,4 +49,26 @@ public class BlobStorageService(
 
         return blobClient.Uri;
     }
+
+    public async Task<IReadOnlyList<Uri>> ListImagesAsync(
+        Guid jobId,
+        CancellationToken cancellationToken = default)
+    {
+        var images = new List<Uri>();
+        var prefix = $"{jobId}/";
+
+        await foreach (var blob in _containerClient.GetBlobsAsync(
+            traits: BlobTraits.None,
+            states: BlobStates.None,
+            prefix: prefix,
+            cancellationToken: cancellationToken))
+        {
+            var blobClient = _containerClient.GetBlobClient(
+                blob.Name);
+
+            images.Add(blobClient.Uri);
+        }
+
+        return images;
+    }
 }

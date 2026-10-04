@@ -9,3 +9,5 @@ param startQueueName = 'start-jobs'
 param imageQueueName = 'image-jobs'
 
 param unsplashAccessKey = readEnvironmentVariable('UNSPLASH_ACCESS_KEY', '')
+
+param statusTableName = 'imagejobs'

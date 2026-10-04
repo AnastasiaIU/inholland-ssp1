@@ -1,3 +1,4 @@
+using Azure.Data.Tables;
 using Azure.Identity;
 using Azure.Storage.Blobs;
 using Azure.Storage.Queues;
@@ -25,6 +26,9 @@ builder.Services
     .Validate(
         options => !string.IsNullOrWhiteSpace(options.ImageContainerName),
         "Image container name is required.")
+    .Validate(
+        options => !string.IsNullOrWhiteSpace(options.StatusTableName),
+        "Status table name is required.")
     .ValidateOnStart();
 
 builder.Services
@@ -85,6 +89,25 @@ builder.Services.AddSingleton(serviceProvider =>
         credential);
 });
 
+// Azure Table Storage client
+builder.Services.AddSingleton(serviceProvider =>
+{
+    var options = serviceProvider
+        .GetRequiredService<IOptions<AzureStorageOptions>>()
+        .Value;
+
+    var credential = serviceProvider
+        .GetRequiredService<DefaultAzureCredential>();
+
+    var tableUri = new Uri(
+        $"https://{options.AccountName}.table.core.windows.net");
+
+    return new TableClient(
+        tableUri,
+        options.StatusTableName,
+        credential);
+});
+
 // Unsplash HTTP client
 builder.Services.AddHttpClient<IImageService, ImageService>(
     (serviceProvider, httpClient) =>
@@ -100,6 +123,7 @@ builder.Services.AddHttpClient<IImageService, ImageService>(
 builder.Services.AddSingleton<IQueueService, QueueService>();
 builder.Services.AddSingleton<IImageEditorService, ImageEditorService>();
 builder.Services.AddSingleton<IBlobStorageService, BlobStorageService>();
+builder.Services.AddSingleton<IImageJobStatusService,ImageJobStatusService>();
 
 // Background worker
 builder.Services.AddHostedService<Worker>();

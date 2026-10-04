@@ -8,6 +8,7 @@ namespace InhollandSSP1.StartJobWorker;
 public class Worker(
     IQueueService queueService,
     IWeatherService weatherService,
+    IImageJobStatusService statusService,
     IOptions<AzureStorageOptions> storageOptions,
     ILogger<Worker> logger,
     IHostApplicationLifetime applicationLifetime) : BackgroundService
@@ -69,6 +70,11 @@ public class Worker(
         CancellationToken cancellationToken)
     {
         var stations = await weatherService.GetStationsAsync(
+            cancellationToken);
+
+        await statusService.StartProcessingAsync(
+            message.JobId,
+            stations.Count,
             cancellationToken);
 
         foreach (var station in stations)

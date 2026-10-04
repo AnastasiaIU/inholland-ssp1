@@ -38,6 +38,9 @@ param unsplashAccessKey string
 @description('Tags applied to the Container Apps Job.')
 param tags object = {}
 
+@description('Name of the table containing image job progress.')
+param statusTableName string
+
 resource registry 'Microsoft.ContainerRegistry/registries@2025-11-01' existing = {
   name: registryName
 }
@@ -147,6 +150,10 @@ resource imageWorker 'Microsoft.App/jobs@2026-01-01' = {
               name: 'AzureStorage__ImageContainerName'
               value: imageContainerName
             }
+            {
+              name: 'AzureStorage__StatusTableName'
+              value: statusTableName
+            }
           ]
 
           resources: {
@@ -167,6 +174,11 @@ var storageQueueDataContributorRoleId = subscriptionResourceId(
 var storageBlobDataContributorRoleId = subscriptionResourceId(
   'Microsoft.Authorization/roleDefinitions',
   'ba92f5b4-2d11-453d-a403-e96b0029c9fe'
+)
+
+var storageTableDataContributorRoleId = subscriptionResourceId(
+  'Microsoft.Authorization/roleDefinitions',
+  '0a9a7e1f-b9d0-4cc4-a60d-0319b160aaa3'
 )
 
 resource queueDataContributorRole 'Microsoft.Authorization/roleAssignments@2022-04-01' = {
@@ -196,6 +208,21 @@ resource blobDataContributorRole 'Microsoft.Authorization/roleAssignments@2022-0
     principalId: imageWorker.identity.principalId
     principalType: 'ServicePrincipal'
     roleDefinitionId: storageBlobDataContributorRoleId
+  }
+}
+
+resource tableDataContributorRole 'Microsoft.Authorization/roleAssignments@2022-04-01' = {
+  name: guid(
+    storageAccount.id,
+    imageWorker.id,
+    storageTableDataContributorRoleId
+  )
+  scope: storageAccount
+
+  properties: {
+    principalId: imageWorker.identity.principalId
+    principalType: 'ServicePrincipal'
+    roleDefinitionId: storageTableDataContributorRoleId
   }
 }
 

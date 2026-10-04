@@ -1,3 +1,4 @@
+using Azure.Data.Tables;
 using Azure.Identity;
 using Azure.Storage.Queues;
 using InhollandSSP1.Application.Interfaces;
@@ -22,6 +23,9 @@ builder.Services
     .Validate(
         options => !string.IsNullOrWhiteSpace(options.ImageQueueName),
         "Image queue name is required.")
+    .Validate(
+        options => !string.IsNullOrWhiteSpace(options.StatusTableName),
+        "Status table name is required.")
     .ValidateOnStart();
 
 builder.Services
@@ -73,6 +77,29 @@ builder.Services.AddHttpClient<IWeatherService, WeatherService>(
 
 // Register the background worker
 builder.Services.AddHostedService<Worker>();
+
+// Azure Table Storage client
+builder.Services.AddSingleton(serviceProvider =>
+{
+    var options = serviceProvider
+        .GetRequiredService<IOptions<AzureStorageOptions>>()
+        .Value;
+
+    var credential = serviceProvider
+        .GetRequiredService<DefaultAzureCredential>();
+
+    var tableUri = new Uri(
+        $"https://{options.AccountName}.table.core.windows.net");
+
+    return new TableClient(
+        tableUri,
+        options.StatusTableName,
+        credential);
+});
+
+builder.Services.AddSingleton<
+    IImageJobStatusService,
+    ImageJobStatusService>();
 
 var host = builder.Build();
 

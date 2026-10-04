@@ -25,6 +25,12 @@ param startQueueName string
 @description('Tags applied to the Container App.')
 param tags object = {}
 
+@description('Name of the table containing image job progress.')
+param statusTableName string
+
+@description('Name of the Blob container containing generated images.')
+param imageContainerName string
+
 resource registry 'Microsoft.ContainerRegistry/registries@2025-11-01' existing = {
   name: registryName
 }
@@ -95,6 +101,14 @@ resource api 'Microsoft.App/containerApps@2026-01-01' = {
               name: 'AzureStorage__StartQueueName'
               value: startQueueName
             }
+            {
+              name: 'AzureStorage__StatusTableName'
+              value: statusTableName
+            }
+            {
+              name: 'AzureStorage__ImageContainerName'
+              value: imageContainerName
+            }
           ]
 
           resources: {
@@ -112,6 +126,16 @@ resource api 'Microsoft.App/containerApps@2026-01-01' = {
   }
 }
 
+var storageTableDataContributorRoleId = subscriptionResourceId(
+  'Microsoft.Authorization/roleDefinitions',
+  '0a9a7e1f-b9d0-4cc4-a60d-0319b160aaa3'
+)
+
+var storageBlobDataReaderRoleId = subscriptionResourceId(
+  'Microsoft.Authorization/roleDefinitions',
+  '2a2b9908-6ea1-4ae2-8e65-a410df84e7d1'
+)
+
 resource queueDataContributorRole 'Microsoft.Authorization/roleAssignments@2022-04-01' = {
   name: guid(
     storageAccount.id,
@@ -127,6 +151,36 @@ resource queueDataContributorRole 'Microsoft.Authorization/roleAssignments@2022-
       'Microsoft.Authorization/roleDefinitions',
       '974c5e8b-45b9-4653-ba55-5f855dd0fb88'
     )
+  }
+}
+
+resource tableDataContributorRole 'Microsoft.Authorization/roleAssignments@2022-04-01' = {
+  name: guid(
+    storageAccount.id,
+    api.id,
+    storageTableDataContributorRoleId
+  )
+  scope: storageAccount
+
+  properties: {
+    principalId: api.identity.principalId
+    principalType: 'ServicePrincipal'
+    roleDefinitionId: storageTableDataContributorRoleId
+  }
+}
+
+resource blobDataReaderRole 'Microsoft.Authorization/roleAssignments@2022-04-01' = {
+  name: guid(
+    storageAccount.id,
+    api.id,
+    storageBlobDataReaderRoleId
+  )
+  scope: storageAccount
+
+  properties: {
+    principalId: api.identity.principalId
+    principalType: 'ServicePrincipal'
+    roleDefinitionId: storageBlobDataReaderRoleId
   }
 }
 

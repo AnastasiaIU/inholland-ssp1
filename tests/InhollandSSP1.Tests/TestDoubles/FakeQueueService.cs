@@ -9,11 +9,15 @@ public class FakeQueueService : IQueueService
 
     public object? SentMessage { get; private set; }
 
+    public Exception? SendException { get; set; }
+
     public Task SendAsync<T>(
         string queueName,
         T message,
         CancellationToken cancellationToken = default)
     {
+        if (SendException is not null) throw SendException;
+
         SentQueueName = queueName;
         SentMessage = message;
 

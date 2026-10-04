@@ -11,12 +11,15 @@ public class Worker(
     IImageService imageService,
     IImageEditorService imageEditorService,
     IBlobStorageService blobStorageService,
+    IImageJobStatusService statusService,
     IOptions<AzureStorageOptions> storageOptions,
     ILogger<Worker> logger,
     IHostApplicationLifetime applicationLifetime) : BackgroundService
 {
+    private const int MaximumDeliveryAttempts = 4;
+
     protected override async Task ExecuteAsync(
-    CancellationToken stoppingToken)
+        CancellationToken stoppingToken)
     {
         var receivedMessage =
             await queueService.ReceiveAsync<ImageProcessingMessage>(
@@ -34,8 +37,14 @@ public class Worker(
 
         try
         {
-            await ProcessAsync(
+            var imageUrl = await ProcessAsync(
                 receivedMessage.Content,
+                stoppingToken);
+
+            await statusService.RecordImageCompletedAsync(
+                receivedMessage.Content.JobId,
+                receivedMessage.Content.StationId,
+                imageUrl,
                 stoppingToken);
 
             await queueService.DeleteAsync(
@@ -61,17 +70,43 @@ public class Worker(
         }
         catch (Exception exception)
         {
+            var message = receivedMessage.Content;
+
             logger.LogError(
                 exception,
-                "Failed to create image for station {StationId} and job {JobId}.",
+                "Failed to create image for station {StationId} " +
+                "and job {JobId}. Delivery attempt {Attempt}.",
                 receivedMessage.Content.StationId,
-                receivedMessage.Content.JobId);
+                receivedMessage.Content.JobId,
+                receivedMessage.DequeueCount);
 
-            throw;
+            if (receivedMessage.DequeueCount < MaximumDeliveryAttempts)
+            {
+                throw;
+            }
+
+            logger.LogError(
+                "Image for station {StationId} has permanently failed " +
+                "after {AttemptCount} delivery attempts.",
+                message.StationId,
+                receivedMessage.DequeueCount);
+
+            await statusService.RecordImageFailedAsync(
+                message.JobId,
+                message.StationId,
+                exception.Message,
+                stoppingToken);
+
+            await queueService.DeleteAsync(
+                storageOptions.Value.ImageQueueName,
+                receivedMessage,
+                stoppingToken);
+
+            applicationLifetime.StopApplication();
         }
     }
 
-    private async Task ProcessAsync(
+    private async Task<Uri> ProcessAsync(
         ImageProcessingMessage message,
         CancellationToken cancellationToken)
     {
@@ -108,5 +143,10 @@ public class Worker(
             message.StationId,
             blobUri);
 #pragma warning restore CA1873
+
+        return await blobStorageService.UploadImageAsync(
+            imageStream,
+            blobName,
+            cancellationToken);
     }
 }

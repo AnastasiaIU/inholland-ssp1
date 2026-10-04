@@ -6,4 +6,8 @@ public interface IBlobStorageService
         Stream image,
         string blobName,
         CancellationToken cancellationToken = default);
+
+    Task<IReadOnlyList<Uri>> ListImagesAsync(
+        Guid jobId,
+        CancellationToken cancellationToken = default);
 }

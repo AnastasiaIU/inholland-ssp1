@@ -6,7 +6,8 @@ using Microsoft.Extensions.Options;
 namespace InhollandSSP1.Api.Services;
 
 public class ImageGenerationService(
-    IQueueService queueService,
+    IQueueService queueService,    
+    IImageJobStatusService statusService,
     IOptions<AzureStorageOptions> storageOptions
     ) : IImageGenerationService
 {
@@ -15,15 +16,30 @@ public class ImageGenerationService(
     {
         var jobId = Guid.NewGuid();
 
+        await statusService.CreateAsync(
+            jobId,
+            cancellationToken);
+
         var message = new StartImageGenerationMessage(
             jobId,
             DateTimeOffset.UtcNow);
 
-        await queueService.SendAsync(
-            storageOptions.Value.StartQueueName,
-            message,
-            cancellationToken);
+        try
+        {
+            await queueService.SendAsync(
+                storageOptions.Value.StartQueueName,
+                message,
+                cancellationToken);
 
-        return jobId;
+            return jobId;
+        }
+        catch
+        {
+            await statusService.MarkFailedAsync(
+                jobId,
+                cancellationToken);
+
+            throw;
+        }
     }
 }

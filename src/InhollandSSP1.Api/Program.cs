@@ -1,15 +1,24 @@
+using Azure.Data.Tables;
 using Azure.Identity;
+using Azure.Storage.Blobs;
 using Azure.Storage.Queues;
 using InhollandSSP1.Api.Services;
 using InhollandSSP1.Application.Interfaces;
 using InhollandSSP1.Infrastructure.Configuration;
 using InhollandSSP1.Infrastructure.Storage;
 using Microsoft.Extensions.Options;
+using System.Text.Json.Serialization;
 
 var builder = WebApplication.CreateBuilder(args);
 
 // Register API controllers
-builder.Services.AddControllers();
+builder.Services
+    .AddControllers()
+    .AddJsonOptions(options =>
+        {
+            options.JsonSerializerOptions.Converters.Add(
+                new JsonStringEnumConverter());
+        });
 
 // Register OpenAPI endpoint for development and testing
 builder.Services.AddOpenApi();
@@ -25,6 +34,12 @@ builder.Services
     .Validate(
         options => !string.IsNullOrWhiteSpace(options.StartQueueName),
         "Start queue name is required.")
+    .Validate(
+        options => !string.IsNullOrWhiteSpace(options.StatusTableName),
+        "Status table name is required.")
+    .Validate(
+        options => !string.IsNullOrWhiteSpace(options.ImageContainerName),
+        "Image container name is required.")
     .ValidateOnStart();
 
 // Azure authentication
@@ -52,12 +67,57 @@ builder.Services.AddSingleton(serviceProvider =>
     });
 });
 
+// Azure Table Storage client
+builder.Services.AddSingleton(serviceProvider =>
+{
+    var options = serviceProvider
+        .GetRequiredService<IOptions<AzureStorageOptions>>()
+        .Value;
+
+    var credential = serviceProvider
+        .GetRequiredService<DefaultAzureCredential>();
+
+    var tableUri = new Uri(
+        $"https://{options.AccountName}.table.core.windows.net");
+
+    return new TableClient(
+        tableUri,
+        options.StatusTableName,
+        credential);
+});
+
 // Application and infrastructure services
 builder.Services.AddSingleton<IQueueService, QueueService>();
 
 builder.Services.AddScoped<
     IImageGenerationService,
     ImageGenerationService>();
+
+builder.Services.AddSingleton<
+    IImageJobStatusService,
+    ImageJobStatusService>();
+
+// Azure Blob Storage client
+builder.Services.AddSingleton(serviceProvider =>
+{
+    var options = serviceProvider
+        .GetRequiredService<IOptions<AzureStorageOptions>>()
+        .Value;
+
+    var credential = serviceProvider
+        .GetRequiredService<DefaultAzureCredential>();
+
+    var serviceUri = new Uri(
+        $"https://{options.AccountName}.blob.core.windows.net");
+
+    return new BlobServiceClient(
+        serviceUri,
+        credential);
+});
+
+builder.Services.AddSingleton<
+    IBlobStorageService,
+    BlobStorageService>();
 
 var app = builder.Build();
 

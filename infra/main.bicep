@@ -32,6 +32,9 @@ param unsplashAccessKey string
 @description('Unsplash photo ID used as the source image.')
 param unsplashPhotoId string = 'E9aetBe2w40'
 
+@description('Name of the image-job status table.')
+param statusTableName string = 'imagejobs'
+
 var commonTags = {
   application: 'InhollandSSP1'
   environment: environmentName
@@ -76,6 +79,7 @@ module storage './modules/storage.bicep' = {
     startQueueName: startQueueName
     imageQueueName: imageQueueName
     tags: commonTags
+    statusTableName: statusTableName
   }
 }
 
@@ -114,6 +118,8 @@ module apiContainerApp './modules/apiContainerApp.bicep' = {
 
     storageAccountName: storage.outputs.storageAccountName
     startQueueName: startQueueName
+    statusTableName: statusTableName
+    imageContainerName: imageContainerName
 
     tags: commonTags
   }
@@ -140,6 +146,8 @@ module startJobWorker './modules/startJobWorker.bicep' = {
 
     imageQueueName: imageQueueName
 
+    statusTableName: statusTableName
+
     tags: commonTags
   }
 }
@@ -165,6 +173,8 @@ module imageWorker './modules/imageWorker.bicep' = {
 
     imageContainerName: imageContainerName
 
+    statusTableName: statusTableName
+
     unsplashPhotoId: unsplashPhotoId
 
     unsplashAccessKey: unsplashAccessKey
@@ -186,3 +196,4 @@ output logAnalyticsWorkspaceId string = containerAppsEnvironment.outputs.logAnal
 output apiUrl string = apiContainerApp.outputs.appUrl
 output startJobWorkerName string = startJobWorker.outputs.jobName
 output imageWorkerName string = imageWorker.outputs.jobName
+output statusTableName string = storage.outputs.statusTableName

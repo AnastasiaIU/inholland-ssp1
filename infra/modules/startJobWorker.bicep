@@ -31,6 +31,9 @@ param buienradarBaseUrl string = 'https://data.buienradar.nl/2.0/'
 @description('Tags applied to the Container Apps Job.')
 param tags object = {}
 
+@description('Name of the table containing image job progress.')
+param statusTableName string
+
 resource registry 'Microsoft.ContainerRegistry/registries@2025-11-01' existing = {
   name: registryName
 }
@@ -128,6 +131,10 @@ resource startJobWorker 'Microsoft.App/jobs@2026-01-01' = {
               name: 'AzureStorage__ImageQueueName'
               value: imageQueueName
             }
+            {
+              name: 'AzureStorage__StatusTableName'
+              value: statusTableName
+            }
           ]
 
           resources: {
@@ -139,6 +146,11 @@ resource startJobWorker 'Microsoft.App/jobs@2026-01-01' = {
     }
   }
 }
+
+var storageTableDataContributorRoleId = subscriptionResourceId(
+  'Microsoft.Authorization/roleDefinitions',
+  '0a9a7e1f-b9d0-4cc4-a60d-0319b160aaa3'
+)
 
 resource queueDataContributorRole 'Microsoft.Authorization/roleAssignments@2022-04-01' = {
   name: guid(
@@ -156,6 +168,21 @@ resource queueDataContributorRole 'Microsoft.Authorization/roleAssignments@2022-
       'Microsoft.Authorization/roleDefinitions',
       '974c5e8b-45b9-4653-ba55-5f855dd0fb88'
     )
+  }
+}
+
+resource tableDataContributorRole 'Microsoft.Authorization/roleAssignments@2022-04-01' = {
+  name: guid(
+    storageAccount.id,
+    startJobWorker.id,
+    storageTableDataContributorRoleId
+  )
+  scope: storageAccount
+
+  properties: {
+    principalId: startJobWorker.identity.principalId
+    principalType: 'ServicePrincipal'
+    roleDefinitionId: storageTableDataContributorRoleId
   }
 }
 
